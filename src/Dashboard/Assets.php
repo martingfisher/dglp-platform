@@ -44,7 +44,9 @@ final class Assets {
 			self::HANDLE,
 			'window.dglTidy = ' . wp_json_encode(
 				[
-					'working' => __( 'Tidying… this takes a few seconds.', 'dgl-platform' ),
+					'working' => __( 'Tidying… this usually takes 5 to 15 seconds.', 'dgl-platform' ),
+					/* translators: %d: seconds so far. */
+					'seconds' => __( '(%d seconds)', 'dgl-platform' ),
 					'nothing' => __( 'Nothing needed tidying. It reads well as it is.', 'dgl-platform' ),
 					'ready'   => __( 'Suggestions are below. Use the ones you want, then carry on as usual.', 'dgl-platform' ),
 					'failed'  => __( 'Could not tidy it just now. Try again in a minute.', 'dgl-platform' ),

@@ -176,6 +176,15 @@ final class FieldRenderer {
 
 		ob_start();
 
+		/*
+		 * The box grows with the text, so a long description is all on show
+		 * rather than hidden behind a scroll inside a small window, which
+		 * people miss. WordPress ships the autoresize plugin; teeny mode just
+		 * does not load it by default.
+		 */
+		$autoresize = static fn( array $plugins ): array => array_values( array_unique( array_merge( $plugins, [ 'wpautoresize' ] ) ) );
+		add_filter( 'teeny_mce_plugins', $autoresize );
+
 		wp_editor(
 			$content,
 			$id,
@@ -195,9 +204,14 @@ final class FieldRenderer {
 					'paste_webkit_styles' => 'none',
 					'valid_elements'      => \DGL\Content::editor_valid_elements(),
 					'invalid_styles'      => 'color background-color font-family font-size line-height',
+					'wp_autoresize_on'    => true,
+					'autoresize_min_height' => 260,
+					'autoresize_bottom_margin' => 24,
 				],
 			]
 		);
+
+		remove_filter( 'teeny_mce_plugins', $autoresize );
 
 		return '<div class="dgl-editor">' . (string) ob_get_clean() . '</div>';
 	}

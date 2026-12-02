@@ -86,7 +86,7 @@ if ( FieldRegistry::STEP_DETAILS === $step ) {
 		<?php endif; ?>
 
 		<?php if ( ! empty( $data['admin_edit'] ) ) : ?>
-			<div class="dgl-callout" role="status">
+			<div class="dgl-callout dgl-callout--admin" role="status">
 				<p><?php esc_html_e( 'You are editing this as an administrator. It stays in the review queue: save, then approve it or ask for a change. The member is not emailed about your edit.', 'dgl-platform' ); ?></p>
 			</div>
 		<?php endif; ?>
@@ -113,18 +113,20 @@ if ( FieldRegistry::STEP_DETAILS === $step ) {
 					$errors[ $field->key ] ?? ''
 				);
 				?>
+				<?php // Right under the description, next to what it changes. ?>
+				<?php if ( 'body' === $field->key && \DGL\Tidy\Tidy::available() ) : ?>
+					<div class="dgl-tidy" data-dgl-tidy>
+						<div class="dgl-tidy__head">
+							<button class="dgl-button dgl-button--secondary" type="button" data-dgl-tidy-run><?php esc_html_e( 'Tidy with AI', 'dgl-platform' ); ?></button>
+							<p class="dgl-help"><?php esc_html_e( 'Fixes capitals, spelling, spacing and lists in the headline, summary and description. Names, places, dates, prices and links are left exactly as they are. You see every suggestion and choose what to use; nothing changes until you do.', 'dgl-platform' ); ?></p>
+						</div>
+						<div class="dgl-tidy__progress" data-dgl-tidy-progress hidden><span></span></div>
+						<p class="dgl-help dgl-tidy__status" aria-live="polite" data-dgl-tidy-status></p>
+						<div class="dgl-tidy__results" data-dgl-tidy-results hidden></div>
+					</div>
+				<?php endif; ?>
 			<?php endforeach; ?>
 
-			<?php if ( FieldRegistry::STEP_BASICS === $step && \DGL\Tidy\Tidy::available() ) : ?>
-				<div class="dgl-tidy" data-dgl-tidy>
-					<div class="dgl-tidy__head">
-						<button class="dgl-button dgl-button--secondary" type="button" data-dgl-tidy-run><?php esc_html_e( 'Tidy with AI', 'dgl-platform' ); ?></button>
-						<p class="dgl-help"><?php esc_html_e( 'Fixes capitals, spelling, spacing and lists in the headline, summary and description. Names, places, dates, prices and links are left exactly as they are. You see every suggestion and choose what to use; nothing changes until you do.', 'dgl-platform' ); ?></p>
-					</div>
-					<p class="dgl-help dgl-tidy__status" aria-live="polite" data-dgl-tidy-status></p>
-					<div class="dgl-tidy__results" data-dgl-tidy-results hidden></div>
-				</div>
-			<?php endif; ?>
 
 			<?php if ( FieldRegistry::STEP_CONTACT === $step && ! empty( $data['topics'] ) ) : ?>
 				<fieldset class="dgl-field-row">

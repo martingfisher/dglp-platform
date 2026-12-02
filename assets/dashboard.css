@@ -2309,22 +2309,55 @@ body.dgl-body {
 .dgl-funding__url { font-size: 0.9em; overflow-wrap: anywhere; }
 .dgl-funding__num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 
-/* Tidy with AI */
+/* Tidy with AI: a pale teal panel, so it reads as a tool, not a field. */
 .dgl-tidy {
-	margin: 8px 0 24px;
-	padding: 16px;
-	border: 1px dashed var(--dgl-border);
+	margin: 4px 0 28px;
+	padding: 16px 18px;
+	border: 1px solid color-mix(in srgb, var(--dgl-teal) 55%, var(--dgl-white));
+	border-left: 4px solid var(--dgl-teal-solid);
 	border-radius: var(--dgl-radius-card);
+	background: color-mix(in srgb, var(--dgl-teal) 12%, var(--dgl-white));
 }
 
 .dgl-tidy__head { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
-.dgl-tidy__head .dgl-help { flex: 1 1 260px; margin: 0; }
+.dgl-tidy__head .dgl-help { flex: 1 1 260px; margin: 0; color: var(--dgl-text); }
+.dgl-tidy__status { margin: 10px 0 0; font-weight: 600; color: var(--dgl-text); }
 .dgl-tidy__status:empty { display: none; }
+.dgl-tidy__progress {
+	height: 8px;
+	margin-top: 12px;
+	border-radius: 999px;
+	background: color-mix(in srgb, var(--dgl-teal) 25%, var(--dgl-white));
+	overflow: hidden;
+}
+.dgl-tidy__progress span {
+	display: block;
+	height: 100%;
+	width: 0;
+	border-radius: inherit;
+	background: var(--dgl-teal-solid);
+	transition: width 0.4s ease-out;
+}
 .dgl-tidy__results { display: grid; gap: 12px; margin-top: 12px; }
-.dgl-tidy__card { padding: 12px 14px; border-radius: 10px; background: var(--dgl-surface); }
+.dgl-tidy__card { padding: 12px 14px; border: 1px solid var(--dgl-border); border-radius: var(--dgl-radius-field); background: var(--dgl-white); }
 .dgl-tidy__label { margin: 0 0 6px; font-weight: 600; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.04em; }
 .dgl-tidy__text { margin: 0 0 10px; }
 .dgl-tidy__text > :first-child { margin-top: 0; }
 .dgl-tidy__text > :last-child { margin-bottom: 0; }
 .dgl-tidy__all { justify-self: start; }
 .dgl-tidy__notes summary { cursor: pointer; }
+
+@media (prefers-reduced-motion: reduce) {
+	.dgl-tidy__progress span { transition: none; }
+}
+
+/* Edit as Admin: a pale red banner, with room before the form. */
+.dgl-callout--admin {
+	margin: 0 0 20px;
+	padding: 14px 18px;
+	border: 1px solid color-mix(in srgb, var(--dgl-danger-palette) 35%, var(--dgl-white));
+	border-left: 4px solid var(--dgl-danger);
+	background: color-mix(in srgb, var(--dgl-danger-palette) 8%, var(--dgl-white));
+	color: var(--dgl-text);
+	font-size: 0.95em;
+}

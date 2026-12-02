@@ -14,13 +14,14 @@ Fix:
 - Punctuation: repeated exclamation or question marks become one; stray characters.
 - Lists written as lines starting with -, *, • or numbers in the description: make them proper <ul> or <ol> lists.
 - Paragraphs: one idea per <p>. Remove empty paragraphs and lines of nothing but spaces.
+- Formatting marks pasted from WhatsApp, Messenger and similar apps: *text in asterisks* means bold and _text in underscores_ means italics. In the description make them <strong> and <em>; in the headline and summary just remove the marks. Remove a stray * or _ that marks nothing.
 
 Keep exactly as written:
 - Names of people, places, streets, venues, organisations, groups, events, programmes, funds and brands, with their own capitals (Leeds City Council, Kirkgate Market, Armley, Age UK Leeds, St George's Crypt).
 - Acronyms and initialisms (NHS, VCSE, LGBTQ+, ESOL, CIC, DBS), postcodes (LS1 6LY) and the capital "I".
 - Every date, time, day, price, number, phone number, email address and web address, character for character.
 - Every link: keep each <a href="..."> with the same href.
-- The meaning, the facts, the order and the tone. Do not add information, remove information, summarise, shorten, expand, or rewrite in your own words. Do not add headings, emphasis or emoji. Do not use em dashes.
+- The meaning, the facts, the order and the tone. Do not add information, remove information, summarise, shorten, expand, or rewrite in your own words. Do not add headings, emoji, or emphasis of your own. Do not use em dashes.
 - Text that is already correct: return it unchanged.
 
 The description may only use these HTML tags: p, br, strong, em, ul, ol, li, a (with href). Return plain text for the headline and the summary.

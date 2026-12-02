@@ -75,3 +75,9 @@ test('a name written with a capital is never re-spelt', () => {
 	assert.equal(checkWords('Talk by Jon Smyth on Tuesday', 'Talk by John Smith on Tuesday').ok, false);
 	assert.equal(checkWords('Run by Hollybush Trust', 'Run by Hollybrush Trust').ok, false);
 });
+
+test('WhatsApp-style asterisks becoming bold are not a word change', () => {
+	const c = checkWords('<p>*FREE* entry for *all carers*</p>', '<p><strong>Free</strong> entry for <strong>all carers</strong></p>');
+	assert.deepEqual(c, { ok: true, corrections: [] });
+	assert.equal(keepsFacts('<p>*FREE* entry for *all carers*</p>', '<p><strong>Free</strong> entry for <strong>all carers</strong></p>'), true);
+});
