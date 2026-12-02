@@ -206,6 +206,13 @@ $reasons_of = static function ( array $match ): string {
 						<span class="dgl-help"><?php esc_html_e( 'Register it below. The DGL team check every new organisation before it can post.', 'dgl-platform' ); ?></span>
 					</span>
 				</label>
+				<label class="dgl-check">
+					<input type="radio" name="dgl_intent" value="individual" <?php checked( 'individual', $intent ); ?>>
+					<span>
+						<strong><?php esc_html_e( 'I\'m not part of an organisation: I just want the round-up email', 'dgl-platform' ); ?></strong>
+						<span class="dgl-help"><?php esc_html_e( 'For signing up yourself, for example as a volunteer, or if you are retired or not in work. Tick the round-up box at the bottom. You can be linked to an organisation later if you need to post.', 'dgl-platform' ); ?></span>
+					</span>
+				</label>
 			</fieldset>
 
 			<div class="dgl-join__block" data-dgl-when="claim">

@@ -32,6 +32,8 @@ final class Signup {
 	public const KIND_CLAIM = 'claim';
 	/** Registered an organisation that was not on the list. */
 	public const KIND_REGISTER = 'register';
+	/** Not part of an organisation: an account for the round-up email. */
+	public const KIND_INDIVIDUAL = 'individual';
 
 	/**
 	 * @param array<string, mixed> $new_org_details

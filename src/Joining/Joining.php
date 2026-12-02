@@ -134,6 +134,35 @@ final class Joining {
 	}
 
 	/**
+	 * Step 3c: somebody who is not part of an organisation, there for the
+	 * round-up email: retired, a volunteer, or signing up for themselves
+	 * rather than for work. Their address is already proven, and an account
+	 * with no organisation can post nothing, so there is nothing for the
+	 * team to check: it is approved straight away. They can be linked to an
+	 * organisation later, by invitation or by the team.
+	 *
+	 * @return int|WP_Error The new user ID.
+	 */
+	public static function individual( Signup $signup, string $name, string $password, ?bool $digest = null ) {
+		if ( Signup::VERIFIED !== $signup->state ) {
+			return new WP_Error( 'dgl_not_verified', __( 'That sign-up link has already been used or has expired. Start again.', 'dgl-platform' ) );
+		}
+
+		$user_id = self::account( $signup, 0, UserContext::ORG_CONTRIBUTOR, UserContext::ACCOUNT_APPROVED, $name, $password, $digest );
+
+		if ( is_wp_error( $user_id ) ) {
+			return $user_id;
+		}
+
+		\DGL\Email\Digest\Store::subscribe_default( (int) $user_id, 'individual' );
+
+		Store::update( $signup->id, [ 'state' => Signup::JOINED, 'kind' => Signup::KIND_INDIVIDUAL, 'org_id' => 0, 'user_id' => $user_id, 'completed_at' => Store::now() ] );
+		Log::record( 'join_individual', 'signup', $signup->id, 0, $signup->email, [], $user_id );
+
+		return $user_id;
+	}
+
+	/**
 	 * Step 3b: claim a place at an organisation on the list that the domain
 	 * did not match.
 	 *

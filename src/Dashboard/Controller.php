@@ -633,7 +633,7 @@ final class Controller {
 				'claim_note'      => sanitize_textarea_field( (string) ( $post['dgl_claim_note'] ?? '' ) ),
 				'digest_optin'    => $digest ? '1' : '',
 			];
-			$data['intent'] = in_array( $intent, [ 'join', 'claim', 'register' ], true ) ? $intent : $data['intent'];
+			$data['intent'] = in_array( $intent, [ 'join', 'claim', 'register', 'individual' ], true ) ? $intent : $data['intent'];
 
 			$problem = InviteRules::password_problem( $password, $confirm );
 
@@ -645,6 +645,12 @@ final class Controller {
 				$problem = self::registration_input_problem( $data['values'] );
 			}
 
+			// The round-up is the reason for this kind of account, and it is
+			// opt in, so the box has to be ticked for it.
+			if ( '' === $problem && 'individual' === $intent && ! $digest ) {
+				$problem = __( 'Tick the round-up box at the bottom so we can send it to you.', 'dgl-platform' );
+			}
+
 			$result = null;
 
 			if ( '' !== $problem ) {
@@ -653,6 +659,8 @@ final class Controller {
 				$result = \DGL\Joining\Joining::join( $signup, (int) ( $post['dgl_org_id'] ?? 0 ), $name, $password, $digest );
 			} elseif ( 'claim' === $intent ) {
 				$result = \DGL\Joining\Joining::claim( $signup, $claim_org, $data['values']['claim_note'], $name, $password, $digest );
+			} elseif ( 'individual' === $intent ) {
+				$result = \DGL\Joining\Joining::individual( $signup, $name, $password, $digest );
 			} elseif ( 'register' === $intent ) {
 				$details = $data['values'];
 				unset( $details['name'], $details['claim_org'], $details['claim_note'], $details['digest_optin'] );
