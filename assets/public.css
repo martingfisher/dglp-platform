@@ -1294,7 +1294,7 @@ html:not(.dgl-js) .dgl-dir__ddfind { display: none; }
 
 .dgl-pub__pin--off { background: var(--dgl-danger); }
 
-.dgl-pub__passed--off { border-left: 4px solid var(--dgl-danger); }
+.dgl-pub__passed--off { border: 1px solid color-mix(in srgb, var(--dgl-danger-palette) 45%, var(--dgl-white)); background: color-mix(in srgb, var(--dgl-danger-palette) 8%, var(--dgl-white)); }
 
 .dgl-pub__passed--off strong { display: block; }
 

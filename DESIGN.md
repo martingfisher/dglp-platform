@@ -302,6 +302,13 @@ and drawn at 14% ink, faint on purpose. Lines are 1px at 4.9:1 where they are th
 boundary of a control (fields, secondary buttons): a hairline, but a dark one. A refined
 system is allowed thin decorative lines; it is not allowed a faint control.
 
+**No accent bars on rounded boxes (Martin, 2 December 2026: "never").** A thick
+coloured border down one side of a box with rounded corners draws a curved,
+ellipse-shaped edge. Do not use it. A box that needs to stand out gets an even
+1px border all round and a pale fill (8 to 12% of the colour on white), as the
+Edit as Admin banner and the Tidy with AI panel do. A side rule is fine only on
+something with square corners, such as an indented group or a heading.
+
 ## Components
 
 ### Buttons

@@ -117,7 +117,7 @@ if ( FieldRegistry::STEP_DETAILS === $step ) {
 				<?php if ( 'body' === $field->key && \DGL\Tidy\Tidy::available() ) : ?>
 					<div class="dgl-tidy" data-dgl-tidy>
 						<div class="dgl-tidy__head">
-							<button class="dgl-button dgl-button--secondary" type="button" data-dgl-tidy-run><?php esc_html_e( 'Tidy with AI', 'dgl-platform' ); ?></button>
+							<button class="dgl-button" type="button" data-dgl-tidy-run><?php esc_html_e( 'Tidy with AI', 'dgl-platform' ); ?></button>
 							<p class="dgl-help"><?php esc_html_e( 'Fixes capitals, spelling, spacing and lists in the headline, summary and description. Names, places, dates, prices and links are left exactly as they are. You see every suggestion and choose what to use; nothing changes until you do.', 'dgl-platform' ); ?></p>
 						</div>
 						<div class="dgl-tidy__progress" data-dgl-tidy-progress hidden><span></span></div>
