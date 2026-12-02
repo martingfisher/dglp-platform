@@ -1584,7 +1584,7 @@ final class Controller {
 					? Wizard::validate_all( $post_id, $schema_type )
 					: [],
 			],
-			$is_edit
+			$is_edit || $admin_edit
 				? sprintf(
 					/* translators: %s: content type name. */
 					__( 'Edit %s', 'dgl-platform' ),

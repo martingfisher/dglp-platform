@@ -197,7 +197,7 @@ final class Frontend {
 		}
 
 		if ( null === $request ) {
-			return $items;
+			return self::without_topic( $items );
 		}
 
 		$trail = array_merge( $home, [ [ 'name' => __( 'Directory', 'dgl-platform' ), 'url' => home_url( '/' . Directory::BASE . '/' ) ] ] );
@@ -208,6 +208,44 @@ final class Frontend {
 		}
 
 		return $trail;
+	}
+
+	/**
+	 * A listing's own page leaves its topic out of the trail. The theme took
+	 * the first topic alphabetically, so a news item tagged with five topics
+	 * read "Home > News > Children and Young People" whatever it was about.
+	 * Home > News > the item is true for every one of them.
+	 *
+	 * @param array<int, array<string, mixed>> $items
+	 * @return array<int, array<string, mixed>>
+	 */
+	public static function without_topic( array $items ): array {
+		if ( ! is_singular() ) {
+			return $items;
+		}
+
+		$terms = get_the_terms( (int) get_queried_object_id(), Taxonomies::TOPIC );
+
+		if ( ! is_array( $terms ) || [] === $terms ) {
+			return $items;
+		}
+
+		$links = [];
+
+		foreach ( $terms as $term ) {
+			$link = get_term_link( $term );
+
+			if ( is_string( $link ) ) {
+				$links[] = untrailingslashit( $link );
+			}
+		}
+
+		return array_values(
+			array_filter(
+				$items,
+				static fn( $item ): bool => ! is_array( $item ) || ! in_array( untrailingslashit( (string) ( $item['url'] ?? '' ) ), $links, true )
+			)
+		);
 	}
 
 	public static function directory_title( string $title ): string {

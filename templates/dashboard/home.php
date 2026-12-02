@@ -160,6 +160,12 @@ $tiles = [
 			<p><?php esc_html_e( 'Submissions are made on behalf of an organisation, so there is nothing to start until you are part of one. If somebody at your organisation already uses the member area, ask them to invite you from their Members page. Otherwise the DGL team can link you.', 'dgl-platform' ); ?></p>
 		<?php endif; ?>
 	</section>
+
+	<section class="dgl-card dgl-section" aria-labelledby="dgl-roundup-heading">
+		<h2 class="dgl-section__title" id="dgl-roundup-heading"><?php esc_html_e( 'Your round-up email', 'dgl-platform' ); ?></h2>
+		<p><?php esc_html_e( 'You do not need an organisation to get the weekly round-up of events, news, training and volunteering across Leeds. Choose what it covers, or switch it off.', 'dgl-platform' ); ?></p>
+		<p><a class="dgl-button" href="<?php echo esc_url( Router::url( 'profile', 'email' ) ); ?>"><?php esc_html_e( 'Choose your round-up email', 'dgl-platform' ); ?></a></p>
+	</section>
 <?php else : ?>
 <section class="dgl-section" aria-labelledby="dgl-submit-heading">
 	<div class="dgl-section__head">

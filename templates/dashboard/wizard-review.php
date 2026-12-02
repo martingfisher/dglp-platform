@@ -44,6 +44,7 @@ $ready = empty( $all_errors ) && ( ! $is_edit || ! empty( $changes ) );
 			'step'     => FieldRegistry::STEP_REVIEW,
 			'post_id'  => $post->ID,
 			'singular' => $data['singular'],
+			'admin_edit' => ! empty( $data['admin_edit'] ),
 		]
 	);
 	?>

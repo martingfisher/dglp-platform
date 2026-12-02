@@ -3703,7 +3703,7 @@ $fl_none = $make_item( $org_a, $alice, Statuses::LIVE );
 
 $fl_args = \DGL\Frontend\Filters::args_from( [ 'topic' => $fl_slug, 'when' => 'week' ], PostTypes::EVENT );
 $ok( $fl_slug === $fl_args['topic'] && 'week' === $fl_args['when'], 'a real topic and a known window are kept' );
-$ok( [ 'topic' => '', 'when' => '', 'org' => 0, 'fund' => [] ] === \DGL\Frontend\Filters::args_from( [ 'topic' => 'no-such-topic', 'when' => 'someday', 'org' => '999999' ], PostTypes::EVENT ), 'an unknown topic, window or organisation is dropped' );
+$ok( [ 'topic' => '', 'when' => '', 'org' => 0, 'area' => '', 'fund' => [] ] === \DGL\Frontend\Filters::args_from( [ 'topic' => 'no-such-topic', 'when' => 'someday', 'org' => '999999' ], PostTypes::EVENT ), 'an unknown topic, window or organisation is dropped' );
 $ok( $org_a === \DGL\Frontend\Filters::args_from( [ 'org' => (string) $org_a ], PostTypes::EVENT )['org'], 'an approved organisation is kept' );
 $ok( isset( \DGL\Frontend\Filters::orgs( PostTypes::EVENT )[ $org_a ] ), 'an organisation with something live is offered' );
 $ok( str_ends_with( \DGL\Frontend\Filters::url( 'https://x.test/events/', [ 'topic' => '', 'when' => '', 'org' => $org_a ] ), '/events/?org=' . $org_a ), 'the filtered address carries the organisation' );
@@ -6404,6 +6404,35 @@ $ok( [] === \DGL\Dashboard\Wizard::save_step( $ae_id, PostTypes::VENUE, 1, [ 'ti
 clean_post_cache( $ae_id );
 $ok( Statuses::PENDING === get_post_status( $ae_id ) && 'A hall with no typo.' === (string) \DGL\Frontend\Frontend::value( get_post( $ae_id ), 'summary' ), 'and it stays in the queue with the correction' );
 $ok( ! \DGL\Dashboard\Controller::admin_edit( get_post( $sq_armley ), \DGL\Access\Access::user_context( $ae_admin ) ), 'not offered on something already decided' );
+
+$group( 'Jenny tweaks: news area, email preferences, breadcrumbs' );
+
+$ok( 'headingley_and_hyde_park' === \DGL\Schema\Types\News::ward_from_text( 'Headingley' ), 'an old location naming a ward becomes that ward' );
+$ok( 'leeds_wide' === \DGL\Schema\Types\News::ward_from_text( 'City Wide Leeds' ) && 'leeds_wide' === \DGL\Schema\Types\News::ward_from_text( 'Leeds LS1 6LY' ), 'one that only says Leeds is Leeds-wide' );
+$ok( '' === \DGL\Schema\Types\News::ward_from_text( 'Mars Station' ) && '' === \DGL\Schema\Types\News::ward_from_text( '' ), 'anything else is left for the member to choose' );
+$ok( 'armley' === \DGL\Frontend\Filters::args_from( [ 'area' => 'armley' ], PostTypes::NEWS )['area'], 'news takes an area filter' );
+$ok( '' === \DGL\Frontend\Filters::args_from( [ 'area' => 'nowhere' ], PostTypes::NEWS )['area'] && '' === \DGL\Frontend\Filters::args_from( [ 'area' => 'armley' ], PostTypes::EVENT )['area'], 'an unknown area, or a type without areas, is ignored' );
+$ok( str_contains( \DGL\Frontend\Filters::url( '/news/', \DGL\Frontend\Filters::args_from( [ 'area' => 'armley' ], PostTypes::NEWS ) ), 'area=armley' ), 'the filter survives in the link' );
+$jt_fields = array_map( static fn( $f ) => $f->key, \DGL\Schema\Types\News::fields() );
+$ok( ! in_array( 'story_date', $jt_fields, true ) && ! in_array( 'location', $jt_fields, true ) && in_array( 'all_areas', $jt_fields, true ) && in_array( 'areas', $jt_fields, true ), 'news asks for areas of Leeds, not a story date or free-text location' );
+$ok( ! array_filter( \DGL\Schema\Types\News::fields(), static fn( $f ) => in_array( $f->key, [ 'all_areas', 'areas' ], true ) && $f->required ), 'and neither area field is required' );
+
+$jt_news = \DGL\Dashboard\Wizard::create( PostTypes::NEWS, $sp_owner );
+update_post_meta( $jt_news, DGL_FIXTURE_FLAG, '1' );
+update_post_meta( $jt_news, 'dgl_location', 'Headingley' );
+\DGL\Schema\Types\News::migrate_locations();
+$ok( [ 'headingley_and_hyde_park' ] === get_post_meta( $jt_news, 'dgl_areas', true ), 'the upgrade carries old locations over' );
+$jt_all = \DGL\Dashboard\Wizard::create( PostTypes::NEWS, $sp_owner );
+update_post_meta( $jt_all, DGL_FIXTURE_FLAG, '1' );
+update_post_meta( $jt_all, 'dgl_location', 'City Wide Leeds' );
+delete_post_meta( $jt_all, 'dgl_areas' ); // A new draft can start from the member's last one.
+\DGL\Schema\Types\News::migrate_locations();
+$ok( '1' === (string) get_post_meta( $jt_all, 'dgl_all_areas', true ), 'and a city-wide one becomes All areas' );
+
+wp_set_current_user( $sp_owner );
+$jt_labels = array_column( \DGL\Dashboard\Navigation::items( \DGL\Access\Access::user_context( $sp_owner ) ), 'label' );
+$ok( in_array( 'Email preferences', $jt_labels, true ), 'Email preferences has its own line in the menu' );
+wp_set_current_user( 0 );
 
 /* ----------------------------------------------------------------- report */
 

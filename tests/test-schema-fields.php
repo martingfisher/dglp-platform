@@ -83,7 +83,7 @@ Harness::assert_same(
 	FieldRegistry::expiry_for( PostTypes::VOLUNTEERING, [ 'closing_date' => '2026-10-15' ] ),
 	'a volunteering role closes at the end of its closing day'
 );
-Harness::assert_same( null, FieldRegistry::expiry_for( PostTypes::NEWS, [ 'story_date' => '2026-01-01' ] ), 'news never expires on its own' );
+Harness::assert_same( null, FieldRegistry::expiry_for( PostTypes::NEWS, [ 'ward' => 'armley' ] ), 'news never expires on its own' );
 Harness::assert_same( null, FieldRegistry::expiry_for( PostTypes::GRANT, [] ), 'no deadline means no expiry' );
 
 Harness::group( 'Required fields block a submission' );
