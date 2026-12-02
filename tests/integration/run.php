@@ -2533,7 +2533,7 @@ update_option( \DGL\Email\Routing::OPTION_ENABLED, 1 );
 add_filter( 'pre_wp_mail', '__return_true' );
 $sent_to = []; $sent_links = []; $sent_bodies = [];
 
-foreach ( [ 'newbie@orga.test', 'first@emptyorg.test', 'founder@brandnew.test', 'gmailer@gmail.com', 'refused@nowhere.test' ] as $addr ) {
+foreach ( [ 'newbie@orga.test', 'first@emptyorg.test', 'founder@brandnew.test', 'gmailer@gmail.com', 'refused@nowhere.test', 'solo@individual.test' ] as $addr ) {
 	$u = get_user_by( 'email', $addr ); if ( $u ) { wp_delete_user( $u->ID ); }
 }
 $ok( SignupStore::exists(), 'the sign-ups table exists after migration' );
@@ -2576,6 +2576,18 @@ $ok( [] !== $sent_to && str_contains( implode( ',', $sent_to ), 'dgl_alice@examp
 $ok( wp_check_password( 'a-fine-password', get_userdata( $uid )->user_pass ), 'and the password they chose works' );
 $v2 = Joining::verify( $token );
 $ok( '' !== $v2['error'], 'the link is dead afterwards' );
+
+// Not part of an organisation: an account for the round-up email.
+$sent_links = [];
+$r = Joining::start( 'solo@individual.test' );
+$token = trim( (string) substr( end( $sent_links ), strrpos( rtrim( end( $sent_links ), '/' ), '/' ) + 1 ), '/' );
+$v = Joining::verify( $token );
+$uid_solo = Joining::individual( $v['signup'], 'Solo Person', 'a-solo-password', true );
+$ok( ! is_wp_error( $uid_solo ) && null === \DGL\Org\Org::for_user( (int) $uid_solo ), 'somebody not in an organisation gets an account with none' );
+$ok( \DGL\Access\UserContext::ACCOUNT_APPROVED === get_user_meta( (int) $uid_solo, Meta::USER_ACCOUNT_STATUS, true ), 'approved straight away: an account with no organisation can post nothing' );
+$ok( null !== \DGL\Email\Digest\Store::for_user( (int) $uid_solo ), 'and signed up for the round-up they ticked' );
+$ok( ! Access::can( (int) $uid_solo, Policy::CREATE_ITEM ), 'they cannot submit anything' );
+$ok( '' !== Joining::verify( $token )['error'], 'the link is dead afterwards too' );
 
 $r = Joining::start( 'first@emptyorg.test' );
 $ok( $r['ok'], 'a second address starts a sign-up (' . $r['error'] . ')' );
