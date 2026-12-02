@@ -44,6 +44,30 @@ final class UploadEndpoint {
 	 * @return Field|WP_Error
 	 */
 	public static function may_upload( int $user_id, int $post_id, string $key ) {
+		$allowed = self::may_edit( $user_id, $post_id );
+
+		if ( is_wp_error( $allowed ) ) {
+			return $allowed;
+		}
+
+		$post  = $allowed;
+		$type  = PostTypes::REVISION === $post->post_type ? Revisions::type_of( $post_id ) : (string) $post->post_type;
+		$field = FieldRegistry::find( $type, $key );
+
+		if ( null === $field || Field::IMAGE !== $field->type ) {
+			return new WP_Error( 'dgl_not_image', __( 'Not a picture field.', 'dgl-platform' ), [ 'status' => 400 ] );
+		}
+
+		return $field;
+	}
+
+	/**
+	 * Whether this user may change this item from the editor in the
+	 * background (a picture, a tidy): the item, not its live copy.
+	 *
+	 * @return \WP_Post|WP_Error
+	 */
+	public static function may_edit( int $user_id, int $post_id ) {
 		$post = get_post( $post_id );
 
 		if ( ! $post instanceof \WP_Post || ! PostTypes::is_reviewable( (string) $post->post_type ) ) {
@@ -64,14 +88,7 @@ final class UploadEndpoint {
 			return new WP_Error( 'dgl_edit_first', __( 'This is on the site. Change it through Edit, and the new picture goes to the review team with the rest.', 'dgl-platform' ), [ 'status' => 409 ] );
 		}
 
-		$type  = PostTypes::REVISION === $post->post_type ? Revisions::type_of( $post_id ) : (string) $post->post_type;
-		$field = FieldRegistry::find( $type, $key );
-
-		if ( null === $field || Field::IMAGE !== $field->type ) {
-			return new WP_Error( 'dgl_not_image', __( 'Not a picture field.', 'dgl-platform' ), [ 'status' => 400 ] );
-		}
-
-		return $field;
+		return $post;
 	}
 
 	/** What the browser needs back about an attachment. */

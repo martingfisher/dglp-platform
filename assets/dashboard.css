@@ -2308,3 +2308,23 @@ body.dgl-body {
 .dgl-funding__table td { vertical-align: top; }
 .dgl-funding__url { font-size: 0.9em; overflow-wrap: anywhere; }
 .dgl-funding__num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* Tidy with AI */
+.dgl-tidy {
+	margin: 8px 0 24px;
+	padding: 16px;
+	border: 1px dashed var(--dgl-border);
+	border-radius: var(--dgl-radius-card);
+}
+
+.dgl-tidy__head { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
+.dgl-tidy__head .dgl-help { flex: 1 1 260px; margin: 0; }
+.dgl-tidy__status:empty { display: none; }
+.dgl-tidy__results { display: grid; gap: 12px; margin-top: 12px; }
+.dgl-tidy__card { padding: 12px 14px; border-radius: 10px; background: var(--dgl-surface); }
+.dgl-tidy__label { margin: 0 0 6px; font-weight: 600; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.04em; }
+.dgl-tidy__text { margin: 0 0 10px; }
+.dgl-tidy__text > :first-child { margin-top: 0; }
+.dgl-tidy__text > :last-child { margin-bottom: 0; }
+.dgl-tidy__all { justify-self: start; }
+.dgl-tidy__notes summary { cursor: pointer; }

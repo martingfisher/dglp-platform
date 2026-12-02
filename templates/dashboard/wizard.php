@@ -115,6 +115,17 @@ if ( FieldRegistry::STEP_DETAILS === $step ) {
 				?>
 			<?php endforeach; ?>
 
+			<?php if ( FieldRegistry::STEP_BASICS === $step && \DGL\Tidy\Tidy::available() ) : ?>
+				<div class="dgl-tidy" data-dgl-tidy>
+					<div class="dgl-tidy__head">
+						<button class="dgl-button dgl-button--secondary" type="button" data-dgl-tidy-run><?php esc_html_e( 'Tidy with AI', 'dgl-platform' ); ?></button>
+						<p class="dgl-help"><?php esc_html_e( 'Fixes capitals, spelling, spacing and lists in the headline, summary and description. Names, places, dates, prices and links are left exactly as they are. You see every suggestion and choose what to use; nothing changes until you do.', 'dgl-platform' ); ?></p>
+					</div>
+					<p class="dgl-help dgl-tidy__status" aria-live="polite" data-dgl-tidy-status></p>
+					<div class="dgl-tidy__results" data-dgl-tidy-results hidden></div>
+				</div>
+			<?php endif; ?>
+
 			<?php if ( FieldRegistry::STEP_CONTACT === $step && ! empty( $data['topics'] ) ) : ?>
 				<fieldset class="dgl-field-row">
 					<legend class="dgl-label"><?php esc_html_e( 'Topics', 'dgl-platform' ); ?></legend>
