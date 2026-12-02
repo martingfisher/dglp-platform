@@ -84,6 +84,12 @@ if ( FieldRegistry::STEP_DETAILS === $step ) {
 			</div>
 		<?php endif; ?>
 
+		<?php if ( ! empty( $data['admin_edit'] ) ) : ?>
+			<div class="dgl-callout" role="status">
+				<p><?php esc_html_e( 'You are editing this as an administrator. It stays in the review queue: save, then approve it or ask for a change. The member is not emailed about your edit.', 'dgl-platform' ); ?></p>
+			</div>
+		<?php endif; ?>
+
 		<?php if ( '' !== ( $data['notice'] ?? '' ) ) : ?>
 			<div class="dgl-alert" role="alert">
 				<p><strong><?php echo esc_html( $data['notice'] ); ?></strong></p>
@@ -142,11 +148,13 @@ if ( FieldRegistry::STEP_DETAILS === $step ) {
 					 * discarding it is a separate, deliberate action on the
 					 * item screen.
 					 */
-					$cancel_url = ! empty( $data['is_edit'] ) && isset( $data['parent'] )
+					$cancel_url = ! empty( $data['admin_edit'] )
+						? (string) $data['review_url']
+						: ( ! empty( $data['is_edit'] ) && isset( $data['parent'] )
 						? Router::url( 'item', (string) $data['parent']->ID )
-						: Router::url( $data['slug'] );
+						: Router::url( $data['slug'] ) );
 					?>
-					<?php if ( empty( $data['is_edit'] ) ) : ?>
+					<?php if ( empty( $data['is_edit'] ) && empty( $data['admin_edit'] ) ) : ?>
 						<?php
 						/*
 						 * A new draft that has had nothing typed into it is
@@ -167,7 +175,11 @@ if ( FieldRegistry::STEP_DETAILS === $step ) {
 
 				<div class="dgl-form__actions-end">
 					<button class="dgl-linkish" type="submit" name="dgl_intent" value="close">
-						<?php esc_html_e( 'Save and close', 'dgl-platform' ); ?>
+						<?php
+						echo ! empty( $data['admin_edit'] )
+							? esc_html__( 'Save and back to review', 'dgl-platform' )
+							: esc_html__( 'Save and close', 'dgl-platform' );
+						?>
 					</button>
 					<button class="dgl-button" type="submit" name="dgl_intent" value="next">
 						<?php esc_html_e( 'Continue', 'dgl-platform' ); ?>

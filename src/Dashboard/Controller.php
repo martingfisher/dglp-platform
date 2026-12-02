@@ -1273,6 +1273,9 @@ final class Controller {
 				'prev'      => false !== $position && $position > 0 ? $queue[ $position - 1 ] : null,
 				'next'      => false !== $position && isset( $queue[ $position + 1 ] ) ? $queue[ $position + 1 ] : null,
 				'decidable' => Access::can( $user->user_id, Policy::MODERATE_ITEM, $post_id ),
+				// An administrator can put a small thing right in the queue
+				// rather than send it back to the member for a typo.
+				'can_admin_edit' => self::admin_edit( $post, $user ) && Access::can( $user->user_id, Policy::EDIT_ITEM, $post_id ),
 				// A live item can be pulled while the team look at it. It goes
 				// back to pending, so it comes down now and gets decided later.
 				'can_take_down' => Access::can( $user->user_id, Policy::TAKE_DOWN_ITEM, $post_id ),
@@ -1356,6 +1359,15 @@ final class Controller {
 	 *
 	 * @param string[] $segments
 	 */
+	/**
+	 * An administrator editing something that is waiting for a decision.
+	 * The member's submission stays in the queue; the administrator saves
+	 * and returns to approve it, rather than sending it back for a typo.
+	 */
+	public static function admin_edit( \WP_Post $post, UserContext $user ): bool {
+		return $user->is_admin() && Statuses::PENDING === $post->post_status;
+	}
+
 	private static function edit( array $segments, UserContext $user ): void {
 		$post_id = (int) ( $segments[1] ?? 0 );
 		$step    = max( 1, min( FieldRegistry::STEP_REVIEW, (int) ( $segments[2] ?? 1 ) ) );
@@ -1438,9 +1450,10 @@ final class Controller {
 			return;
 		}
 
-		$errors  = [];
-		$notice  = '';
-		$is_post = 'POST' === ( $_SERVER['REQUEST_METHOD'] ?? 'GET' );
+		$errors     = [];
+		$notice     = '';
+		$is_post    = 'POST' === ( $_SERVER['REQUEST_METHOD'] ?? 'GET' );
+		$admin_edit = self::admin_edit( $post, $user );
 
 		if ( $is_post ) {
 			check_admin_referer( Wizard::NONCE );
@@ -1448,6 +1461,13 @@ final class Controller {
 			// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Validator sanitises every declared field.
 			$input = isset( $_POST[ FieldRenderer::INPUT_NAME ] ) ? (array) wp_unslash( $_POST[ FieldRenderer::INPUT_NAME ] ) : [];
 			$intent = isset( $_POST['dgl_intent'] ) ? sanitize_key( wp_unslash( $_POST['dgl_intent'] ) ) : 'next';
+
+			// An administrator correcting something in the queue saves it
+			// and goes back to decide; it is already submitted.
+			if ( 'submit' === $intent && $admin_edit ) {
+				wp_safe_redirect( Router::url( 'review', (string) $post_id ) );
+				exit;
+			}
 
 			if ( 'submit' === $intent ) {
 				self::handle_submit( $post_id, $schema_type, $user );
@@ -1464,7 +1484,25 @@ final class Controller {
 
 			$errors = Wizard::save_step( $post_id, $schema_type, $step, $input, $_FILES );
 
+			if ( empty( $errors ) && $admin_edit ) {
+				\DGL\Audit\Log::record(
+					'admin_edited',
+					$is_edit ? 'revision' : 'item',
+					$post_id,
+					(int) \DGL\Org\Org::for_item( $is_edit ? (int) $parent->ID : $post_id ),
+					/* translators: %s: the step's name. */
+					sprintf( __( 'Edited by an administrator before deciding: %s', 'dgl-platform' ), (string) ( $steps[ $step ] ?? $step ) ),
+					[],
+					$user->user_id
+				);
+			}
+
 			if ( empty( $errors ) ) {
+				if ( 'close' === $intent && $admin_edit ) {
+					wp_safe_redirect( Router::url( 'review', (string) $post_id ) );
+					exit;
+				}
+
 				if ( 'close' === $intent ) {
 					// Closing an edit goes back to the item it belongs to, not
 					// to a list the edit does not appear in.
@@ -1534,6 +1572,8 @@ final class Controller {
 				'copied'    => isset( $_GET['copied'] ), // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 				'is_edit'   => $is_edit,
 				'parent'    => $parent,
+				'admin_edit' => $admin_edit,
+				'review_url' => $admin_edit ? Router::url( 'review', (string) $post_id ) : '',
 				// A space says which venue it is at, above the form, on every step.
 				'venue'     => PostTypes::SPACE === $schema_type ? \DGL\Spaces\Link::venue_post( $post_id ) : null,
 				'changes'   => $is_edit && FieldRegistry::STEP_REVIEW === $step ? Revisions::changed_fields( $post_id ) : [],
