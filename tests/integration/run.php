@@ -6385,6 +6385,26 @@ delete_option( \DGL\Funding\Endpoint::OPTION_TOKEN );
 delete_option( \DGL\Funding\Import::OPTION_ORG );
 delete_option( \DGL\Funding\Import::OPTION_LAST );
 
+$group( 'Edit as Admin: an administrator corrects an item waiting in the queue' );
+
+$ae_admin = (int) ( get_users( [ 'role' => 'administrator', 'number' => 1, 'fields' => 'ID' ] )[0] ?? 0 );
+$ae_id    = \DGL\Dashboard\Wizard::create( PostTypes::VENUE, $sp_owner );
+update_post_meta( $ae_id, DGL_FIXTURE_FLAG, '1' );
+\DGL\Dashboard\Wizard::save_step( $ae_id, PostTypes::VENUE, 1, [ 'title' => 'Admin Edit Hall', 'summary' => 'A hall with a tpyo.', 'body' => '<p>About it.</p>' ] );
+\DGL\Dashboard\Wizard::save_step( $ae_id, PostTypes::VENUE, 2, [ 'venue_type' => 'community_centre', 'address' => '1 Test Street', 'postcode' => 'LS1 1AA', 'ward' => 'armley' ] );
+\DGL\Dashboard\Wizard::save_step( $ae_id, PostTypes::VENUE, 3, [ 'contact_name' => 'Manager', 'contact_email' => 'venue@example.test' ] );
+Transition::apply( $ae_id, StateMachine::SUBMIT, $sp_owner );
+$ae_post = get_post( $ae_id );
+
+$ok( Statuses::PENDING === $ae_post->post_status, 'the item is waiting for a decision' );
+$ok( $ae_admin > 0 && \DGL\Dashboard\Controller::admin_edit( $ae_post, \DGL\Access\Access::user_context( $ae_admin ) ), 'an administrator gets Edit as Admin on it' );
+$ok( ! \DGL\Dashboard\Controller::admin_edit( $ae_post, \DGL\Access\Access::user_context( $mod ) ), 'a moderator who is not an administrator does not' );
+$ok( Access::can( $ae_admin, Policy::EDIT_ITEM, $ae_id ) && ! Access::can( $sp_owner, Policy::EDIT_ITEM, $ae_id ), 'the administrator may edit it; the member still may not while it waits' );
+$ok( [] === \DGL\Dashboard\Wizard::save_step( $ae_id, PostTypes::VENUE, 1, [ 'title' => 'Admin Edit Hall', 'summary' => 'A hall with no typo.', 'body' => '<p>About it.</p>' ] ), 'the edit saves' );
+clean_post_cache( $ae_id );
+$ok( Statuses::PENDING === get_post_status( $ae_id ) && 'A hall with no typo.' === (string) \DGL\Frontend\Frontend::value( get_post( $ae_id ), 'summary' ), 'and it stays in the queue with the correction' );
+$ok( ! \DGL\Dashboard\Controller::admin_edit( get_post( $sq_armley ), \DGL\Access\Access::user_context( $ae_admin ) ), 'not offered on something already decided' );
+
 /* ----------------------------------------------------------------- report */
 
 echo "\n" . str_repeat( '-', 60 ) . "\n";

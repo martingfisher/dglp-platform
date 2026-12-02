@@ -420,6 +420,11 @@ $check_word = static fn( string $status ): string => match ( $status ) {
 						<button class="dgl-button dgl-button--danger" type="submit" name="dgl_intent" value="reject">
 							<?php esc_html_e( 'Refuse', 'dgl-platform' ); ?>
 						</button>
+						<?php if ( ! empty( $data['can_admin_edit'] ) ) : ?>
+							<a class="dgl-button dgl-button--secondary" href="<?php echo esc_url( Router::url( 'edit', (string) $post->ID, '1' ) ); ?>">
+								<?php esc_html_e( 'Edit as Admin', 'dgl-platform' ); ?>
+							</a>
+						<?php endif; ?>
 					</div>
 				</form>
 			</section>

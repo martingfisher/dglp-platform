@@ -228,6 +228,7 @@ final class Content {
 							__( 'Approve and publish: it goes live and the member is emailed. For an edit the button reads "Approve this edit" and the new version replaces the live one.', 'dgl-platform' ),
 							__( 'Send back: write what needs changing. The member is emailed your note and the item returns to them as a draft.', 'dgl-platform' ),
 							__( 'Refuse: write why. The member is emailed your reason. A refused item stays in their archive.', 'dgl-platform' ),
+							__( 'Edit as Admin (administrators only): correct a typo or a detail yourself. It stays in the queue, the edit is recorded in its history, and you then approve it as usual. The member is not emailed about the edit.', 'dgl-platform' ),
 						] ],
 						[ 'h3', __( 'Organisation changes waiting', 'dgl-platform' ) ],
 						[ 'p', __( 'A member has asked to change their organisation\'s name or logo. Listings keep the old details until you accept; accepting updates every listing at once. Refusing needs a note, which the member reads by email.', 'dgl-platform' ) ],

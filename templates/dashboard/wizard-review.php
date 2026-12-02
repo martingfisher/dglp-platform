@@ -146,7 +146,11 @@ $ready = empty( $all_errors ) && ( ! $is_edit || ! empty( $changes ) );
 				</a>
 
 				<div class="dgl-form__actions-end">
-					<?php if ( $ready && isset( $data['user'] ) && ! $data['user']->is_fully_approved() ) : ?>
+					<?php if ( ! empty( $data['admin_edit'] ) ) : ?>
+						<button class="dgl-button" type="submit" name="dgl_intent" value="submit">
+							<?php esc_html_e( 'Save and back to review', 'dgl-platform' ); ?>
+						</button>
+					<?php elseif ( $ready && isset( $data['user'] ) && ! $data['user']->is_fully_approved() ) : ?>
 						<?php
 						/*
 						 * A pending member can write everything and send nothing.
