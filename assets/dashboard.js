@@ -1200,6 +1200,47 @@
 	var run = box.querySelector( '[data-dgl-tidy-run]' );
 	var status = box.querySelector( '[data-dgl-tidy-status]' );
 	var results = box.querySelector( '[data-dgl-tidy-results]' );
+	var bar = box.querySelector( '[data-dgl-tidy-progress]' );
+	var fill = bar ? bar.querySelector( 'span' ) : null;
+	var ticker = null;
+
+	/*
+	 * A tidy takes five to fifteen seconds. The bar creeps towards 90% on a
+	 * curve that slows as it goes, so it never sits still and never claims
+	 * to be done; the seconds count up beside it.
+	 */
+	function startProgress() {
+		var began = Date.now();
+
+		if ( bar && fill ) {
+			bar.hidden = false;
+			fill.style.width = '4%';
+		}
+
+		ticker = window.setInterval( function () {
+			var secs = Math.round( ( Date.now() - began ) / 1000 );
+
+			if ( fill ) {
+				fill.style.width = Math.min( 90, 4 + 86 * ( 1 - Math.exp( -secs / 6 ) ) ) + '%';
+			}
+
+			say( ( words.working || '' ) + ' ' + ( words.seconds || '%d s' ).replace( '%d', String( secs ) ) );
+		}, 500 );
+	}
+
+	function stopProgress() {
+		window.clearInterval( ticker );
+
+		if ( fill ) {
+			fill.style.width = '100%';
+		}
+
+		window.setTimeout( function () {
+			if ( bar ) {
+				bar.hidden = true;
+			}
+		}, 400 );
+	}
 	var nonce = form ? form.querySelector( 'input[name="_wpnonce"]' ) : null;
 
 	if ( ! form || ! run || ! nonce ) {
@@ -1365,6 +1406,7 @@
 		run.disabled = true;
 		results.hidden = true;
 		say( words.working );
+		startProgress();
 
 		fetch( form.getAttribute( 'data-dgl-ajax' ), { method: 'POST', credentials: 'same-origin', body: fd } ).then( function ( r ) {
 			return r.json();
@@ -1377,6 +1419,7 @@
 		} ).catch( function ( e ) {
 			say( ( e && e.message ) || words.failed );
 		} ).then( function () {
+			stopProgress();
 			run.disabled = false;
 		} );
 	} );
