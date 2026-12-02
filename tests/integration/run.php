@@ -6446,6 +6446,38 @@ $jt_labels = array_column( \DGL\Dashboard\Navigation::items( \DGL\Access\Access:
 $ok( in_array( 'Email preferences', $jt_labels, true ), 'Email preferences has its own line in the menu' );
 wp_set_current_user( 0 );
 
+$group( 'Tidy with AI' );
+
+delete_option( \DGL\Tidy\Tidy::OPTION_URL );
+delete_option( \DGL\Tidy\Tidy::OPTION_TOKEN );
+$ok( ! \DGL\Tidy\Tidy::available(), 'off until the address and token are set, so no button shows' );
+update_option( \DGL\Tidy\Tidy::OPTION_URL, 'http://insecure.example/tidy', false );
+update_option( \DGL\Tidy\Tidy::OPTION_TOKEN, 'x', false );
+$ok( ! \DGL\Tidy\Tidy::available(), 'and an address that is not https does not count' );
+delete_option( \DGL\Tidy\Tidy::OPTION_URL );
+delete_option( \DGL\Tidy\Tidy::OPTION_TOKEN );
+
+$td_p = \DGL\Tidy\Tidy::payload( [ 'title' => '  HELLO  ', 'summary' => str_repeat( 'a', 2000 ), 'body' => [ 'not text' ] ] );
+$ok( 'HELLO' === $td_p['title'] && 1500 === mb_strlen( $td_p['summary'] ) && '' === $td_p['body'], 'what is sent is trimmed to the limits, and only text' );
+
+$td_s = \DGL\Tidy\Tidy::suggestions( [ 'ok' => true, 'fields' => [ 'title' => [ 'value' => '<b>Hi</b> there', 'changed' => true, 'corrections' => [ [ 'from' => 'recieve', 'to' => 'receive' ], [ 'from' => 'same', 'to' => 'same' ], [ 'from' => '<b>x</b>', 'to' => '' ] ] ], 'summary' => [ 'value' => 'Same', 'changed' => false ], 'body' => [ 'value' => '<p>Ok</p><script>alert(1)</script><p onclick="x()">Two</p>', 'changed' => true, 'held' => false ] ], 'notes' => [ '<i>Fixed</i> capitals', 3 ] ] );
+$ok( 'Hi there' === $td_s['fields']['title']['value'] && $td_s['fields']['title']['changed'] && ! $td_s['fields']['summary']['changed'], 'a headline suggestion comes back as plain text' );
+$ok( ! str_contains( $td_s['fields']['body']['value'], 'script' ) && ! str_contains( $td_s['fields']['body']['value'], 'onclick' ) && str_contains( $td_s['fields']['body']['value'], '<p>Two</p>' ), 'a description suggestion is cleaned like a save' );
+$ok( [ 'Fixed capitals', '3' ] === $td_s['notes'], 'notes are plain text' );
+$ok( [ [ 'from' => 'recieve', 'to' => 'receive' ] ] === $td_s['fields']['title']['corrections'], 'spelling changes come through, plain and real' );
+$ok( null === \DGL\Tidy\Tidy::suggestions( [ 'ok' => false ] ), 'a failed answer suggests nothing' );
+
+$td_user = (int) $sp_owner;
+delete_transient( 'dgl_tidy_' . $td_user );
+$td_ok = 0;
+for ( $i = 0; $i < \DGL\Tidy\Tidy::PER_HOUR + 2; $i++ ) { $td_ok += \DGL\Tidy\Tidy::within_limit( $td_user ) ? 1 : 0; }
+$ok( \DGL\Tidy\Tidy::PER_HOUR === $td_ok, 'each person has ' . \DGL\Tidy\Tidy::PER_HOUR . ' tidies an hour' );
+delete_transient( 'dgl_tidy_' . $td_user );
+
+$td_live = is_wp_error( \DGL\Dashboard\UploadEndpoint::may_edit( $sp_owner, $sq_armley ) );
+$ok( $td_live, 'a listing that is on the site cannot be tidied in place' );
+$ok( is_wp_error( \DGL\Dashboard\UploadEndpoint::may_edit( 0, $jt_news ) ), 'nor by somebody signed out' );
+
 /* ----------------------------------------------------------------- report */
 
 echo "\n" . str_repeat( '-', 60 ) . "\n";

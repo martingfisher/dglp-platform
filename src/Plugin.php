@@ -84,6 +84,7 @@ final class Plugin {
 		\DGL\Dashboard\LoginBrand::init();
 		Admin::init();
 		\DGL\Dashboard\UploadEndpoint::init();
+		\DGL\Tidy\Tidy::init();
 		\DGL\Joining\MatchEndpoint::init();
 		Frontend::init();
 		\DGL\Frontend\Crawl::init();

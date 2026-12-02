@@ -1180,3 +1180,204 @@
 		} );
 	} )();
 
+
+/**
+ * Tidy with AI. Sends what is in the headline, summary and description now
+ * (saved or not) and shows the suggestions beside a "Use this" button. It
+ * never changes a field by itself, and the ordinary save is what keeps it.
+ */
+( function () {
+	'use strict';
+
+	var box = document.querySelector( '[data-dgl-tidy]' );
+	var words = window.dglTidy || {};
+
+	if ( ! box ) {
+		return;
+	}
+
+	var form = box.closest( 'form' );
+	var run = box.querySelector( '[data-dgl-tidy-run]' );
+	var status = box.querySelector( '[data-dgl-tidy-status]' );
+	var results = box.querySelector( '[data-dgl-tidy-results]' );
+	var nonce = form ? form.querySelector( 'input[name="_wpnonce"]' ) : null;
+
+	if ( ! form || ! run || ! nonce ) {
+		return;
+	}
+
+	function field( key ) {
+		return form.querySelector( '[name="dgl[' + key + ']"]' );
+	}
+
+	function editor() {
+		return window.tinymce && window.tinymce.get ? window.tinymce.get( 'dglbody' ) : null;
+	}
+
+	function read( key ) {
+		if ( 'body' === key && editor() ) {
+			return editor().getContent();
+		}
+
+		var el = field( key );
+		return el ? el.value : '';
+	}
+
+	function write( key, value ) {
+		if ( 'body' === key && editor() ) {
+			editor().setContent( value );
+			editor().save();
+			editor().fire( 'change' );
+			return;
+		}
+
+		var el = field( key );
+
+		if ( el ) {
+			el.value = value;
+			el.dispatchEvent( new Event( 'input', { bubbles: true } ) );
+			el.dispatchEvent( new Event( 'change', { bubbles: true } ) );
+		}
+	}
+
+	function say( text ) {
+		status.textContent = text || '';
+	}
+
+	function show( data ) {
+		results.innerHTML = '';
+		var changed = [];
+
+		[ 'title', 'summary', 'body' ].forEach( function ( key ) {
+			var f = data.fields && data.fields[ key ];
+			var label = ( words.labels && words.labels[ key ] ) || key;
+
+			if ( ! f ) {
+				return;
+			}
+
+			if ( f.held ) {
+				var p = document.createElement( 'p' );
+				p.className = 'dgl-help dgl-tidy__held';
+				p.textContent = ( words.held || '%s' ).replace( '%s', label.toLowerCase() );
+				results.appendChild( p );
+				return;
+			}
+
+			if ( ! f.changed ) {
+				return;
+			}
+
+			var card = document.createElement( 'div' );
+			card.className = 'dgl-tidy__card';
+
+			var head = document.createElement( 'p' );
+			head.className = 'dgl-tidy__label';
+			head.textContent = label;
+
+			var text = document.createElement( 'div' );
+			text.className = 'dgl-tidy__text';
+
+			if ( 'body' === key ) {
+				// Cleaned by the site with the same rules as a save.
+				text.innerHTML = f.value;
+			} else {
+				text.textContent = f.value;
+			}
+
+			var use = document.createElement( 'button' );
+			use.type = 'button';
+			use.className = 'dgl-button dgl-button--secondary dgl-tidy__use';
+			use.textContent = words.use || 'Use this';
+			use.addEventListener( 'click', function () {
+				write( key, f.value );
+				use.textContent = words.used || 'Used';
+				use.disabled = true;
+			} );
+
+			card.appendChild( head );
+			card.appendChild( text );
+
+			// Every word the tidy re-spelt, so a wrong guess is easy to spot.
+			if ( f.corrections && f.corrections.length ) {
+				var spell = document.createElement( 'p' );
+				spell.className = 'dgl-help dgl-tidy__spelling';
+				spell.textContent = ( words.spelling || 'Spelling:' ) + ' ' + f.corrections.map( function ( c ) {
+					return c.from + ' → ' + c.to;
+				} ).join( ', ' );
+				card.appendChild( spell );
+			}
+
+			card.appendChild( use );
+			results.appendChild( card );
+			changed.push( use );
+		} );
+
+		if ( changed.length > 1 ) {
+			var all = document.createElement( 'button' );
+			all.type = 'button';
+			all.className = 'dgl-button dgl-tidy__all';
+			all.textContent = words.useAll || 'Use all suggestions';
+			all.addEventListener( 'click', function () {
+				changed.forEach( function ( b ) {
+					if ( ! b.disabled ) {
+						b.click();
+					}
+				} );
+				all.disabled = true;
+			} );
+			results.appendChild( all );
+		}
+
+		if ( changed.length && data.notes && data.notes.length ) {
+			var details = document.createElement( 'details' );
+			details.className = 'dgl-tidy__notes';
+			var summary = document.createElement( 'summary' );
+			summary.textContent = words.changes || 'What the tidy changed';
+			var list = document.createElement( 'ul' );
+			data.notes.forEach( function ( n ) {
+				var li = document.createElement( 'li' );
+				li.textContent = n;
+				list.appendChild( li );
+			} );
+			details.appendChild( summary );
+			details.appendChild( list );
+			results.appendChild( details );
+		}
+
+		results.hidden = ! results.childNodes.length;
+		say( changed.length ? words.ready : words.nothing );
+	}
+
+	run.addEventListener( 'click', function () {
+		if ( run.disabled ) {
+			return;
+		}
+
+		var fd = new FormData();
+		fd.append( 'action', 'dgl_tidy' );
+		fd.append( '_wpnonce', nonce.value );
+		fd.append( 'post', form.getAttribute( 'data-dgl-post' ) || '' );
+		fd.append( 'title', read( 'title' ) );
+		fd.append( 'summary', read( 'summary' ) );
+		fd.append( 'body', read( 'body' ) );
+
+		run.disabled = true;
+		results.hidden = true;
+		say( words.working );
+
+		fetch( form.getAttribute( 'data-dgl-ajax' ), { method: 'POST', credentials: 'same-origin', body: fd } ).then( function ( r ) {
+			return r.json();
+		} ).then( function ( json ) {
+			if ( ! json || ! json.success ) {
+				throw new Error( json && json.data && json.data.message ? json.data.message : '' );
+			}
+
+			show( json.data );
+		} ).catch( function ( e ) {
+			say( ( e && e.message ) || words.failed );
+		} ).then( function () {
+			run.disabled = false;
+		} );
+	} );
+} )();

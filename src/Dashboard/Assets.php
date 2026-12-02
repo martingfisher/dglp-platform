@@ -42,6 +42,29 @@ final class Assets {
 		);
 		wp_add_inline_script(
 			self::HANDLE,
+			'window.dglTidy = ' . wp_json_encode(
+				[
+					'working' => __( 'Tidying… this takes a few seconds.', 'dgl-platform' ),
+					'nothing' => __( 'Nothing needed tidying. It reads well as it is.', 'dgl-platform' ),
+					'ready'   => __( 'Suggestions are below. Use the ones you want, then carry on as usual.', 'dgl-platform' ),
+					'failed'  => __( 'Could not tidy it just now. Try again in a minute.', 'dgl-platform' ),
+					'use'     => __( 'Use this', 'dgl-platform' ),
+					'spelling' => __( 'Spelling changed, check these are right:', 'dgl-platform' ),
+					'used'    => __( 'Used', 'dgl-platform' ),
+					'useAll'  => __( 'Use all suggestions', 'dgl-platform' ),
+					'changes' => __( 'What the tidy changed', 'dgl-platform' ),
+					'held'    => __( 'Your %s is left as it is: the tidy changed a date, number or link in it, so it was not safe to suggest.', 'dgl-platform' ),
+					'labels'  => [
+						'title'   => __( 'Headline', 'dgl-platform' ),
+						'summary' => __( 'Summary', 'dgl-platform' ),
+						'body'    => __( 'Full description', 'dgl-platform' ),
+					],
+				]
+			) . ';',
+			'before'
+		);
+		wp_add_inline_script(
+			self::HANDLE,
 			'window.dglJoin = ' . wp_json_encode(
 				[
 					'search'    => __( 'Start typing the name', 'dgl-platform' ),
