@@ -2313,8 +2313,7 @@ body.dgl-body {
 .dgl-tidy {
 	margin: 4px 0 28px;
 	padding: 16px 18px;
-	border: 1px solid color-mix(in srgb, var(--dgl-teal) 55%, var(--dgl-white));
-	border-left: 4px solid var(--dgl-teal-solid);
+	border: 1px solid color-mix(in srgb, var(--dgl-teal) 70%, var(--dgl-white));
 	border-radius: var(--dgl-radius-card);
 	background: color-mix(in srgb, var(--dgl-teal) 12%, var(--dgl-white));
 }
@@ -2355,8 +2354,7 @@ body.dgl-body {
 .dgl-callout--admin {
 	margin: 0 0 20px;
 	padding: 14px 18px;
-	border: 1px solid color-mix(in srgb, var(--dgl-danger-palette) 35%, var(--dgl-white));
-	border-left: 4px solid var(--dgl-danger);
+	border: 1px solid color-mix(in srgb, var(--dgl-danger-palette) 45%, var(--dgl-white));
 	background: color-mix(in srgb, var(--dgl-danger-palette) 8%, var(--dgl-white));
 	color: var(--dgl-text);
 	font-size: 0.95em;
