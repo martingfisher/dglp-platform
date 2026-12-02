@@ -51,8 +51,10 @@ $shown    = 0;
 		<?php endforeach; ?>
 	</ol>
 
-	<aside class="dgl-callout">
-		<p class="dgl-callout__title"><?php esc_html_e( 'Before you submit', 'dgl-platform' ); ?></p>
-		<p><?php esc_html_e( 'Nothing goes live automatically. Somebody reads every submission and either publishes it or asks you for a change.', 'dgl-platform' ); ?></p>
-	</aside>
+	<?php if ( empty( $data['admin_edit'] ) ) : ?>
+		<aside class="dgl-callout">
+			<p class="dgl-callout__title"><?php esc_html_e( 'Before you submit', 'dgl-platform' ); ?></p>
+			<p><?php esc_html_e( 'Nothing goes live automatically. Somebody reads every submission and either publishes it or asks you for a change.', 'dgl-platform' ); ?></p>
+		</aside>
+	<?php endif; ?>
 </nav>

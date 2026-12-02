@@ -83,12 +83,22 @@ final class Navigation {
 			'current' => 'notifications' === $first,
 		];
 
+		// The round-up is the main reason many people have an account at all,
+		// so it has its own line rather than a tab four clicks in.
 		$items[] = [
-			'label'   => __( 'Organisation and profile', 'dgl-platform' ),
+			'label'   => __( 'Email preferences', 'dgl-platform' ),
+			'url'     => Router::url( 'profile', 'email' ),
+			'count'   => null,
+			'section' => __( 'Account', 'dgl-platform' ),
+			'current' => 'profile' === $first && 'email' === $second,
+		];
+
+		$items[] = [
+			'label'   => null !== $user->org_id ? __( 'Organisation and profile', 'dgl-platform' ) : __( 'Your profile', 'dgl-platform' ),
 			'url'     => Router::url( 'profile' ),
 			'count'   => null,
 			'section' => __( 'Account', 'dgl-platform' ),
-			'current' => 'profile' === $first,
+			'current' => 'profile' === $first && 'email' !== $second,
 		];
 
 		if ( $has_own_work ) {

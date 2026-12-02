@@ -32,6 +32,10 @@ final class Filters {
 	public const PARAM_TOPIC = 'topic';
 	public const PARAM_WHEN  = 'when';
 	public const PARAM_ORG   = 'org';
+	public const PARAM_AREA  = 'area';
+
+	/** The types filtered by area of Leeds (their `ward` field). */
+	public const AREA_TYPES = [ PostTypes::NEWS ];
 
 	/**
 	 * The date windows on offer, in order.
@@ -102,7 +106,39 @@ final class Filters {
 		// unfiltered list still reads as unfiltered everywhere.
 		$fund = PostTypes::GRANT === $post_type ? array_filter( \DGL\Funding\Facets::from_request( $request ) ) : [];
 
-		return [ 'topic' => $topic, 'when' => $when, 'org' => $org, 'fund' => $fund ];
+		$area = isset( $request[ self::PARAM_AREA ] ) && is_scalar( $request[ self::PARAM_AREA ] ) ? sanitize_key( (string) $request[ self::PARAM_AREA ] ) : '';
+
+		if ( ! in_array( $post_type, self::AREA_TYPES, true ) || ! isset( \DGL\Schema\Types\Venue::wards()[ $area ] ) ) {
+			$area = '';
+		}
+
+		return [ 'topic' => $topic, 'when' => $when, 'org' => $org, 'area' => $area, 'fund' => $fund ];
+	}
+
+	/**
+	 * Areas of Leeds with something live of this type, key => name, in the
+	 * list's own order, so the filter never offers an empty area.
+	 *
+	 * @return array<string,string>
+	 */
+	public static function areas( string $post_type ): array {
+		if ( ! in_array( $post_type, self::AREA_TYPES, true ) ) {
+			return [];
+		}
+
+		global $wpdb;
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$rows = (array) $wpdb->get_col( $wpdb->prepare( "SELECT m.meta_value FROM {$wpdb->postmeta} m JOIN {$wpdb->posts} p ON p.ID = m.post_id WHERE m.meta_key = 'dgl_areas' AND p.post_type = %s AND p.post_status = %s", $post_type, Statuses::LIVE ) );
+		$used = [];
+
+		foreach ( $rows as $row ) {
+			foreach ( (array) maybe_unserialize( $row ) as $key ) {
+				$used[ (string) $key ] = true;
+			}
+		}
+
+		return array_intersect_key( \DGL\Schema\Types\Venue::wards(), $used );
 	}
 
 	/**
@@ -169,6 +205,23 @@ final class Filters {
 			);
 		}
 
+		if ( '' !== ( $args['area'] ?? '' ) ) {
+			$existing = $query->get( 'meta_query' );
+			// An item for all of Leeds answers every area.
+			$area     = [
+				'relation' => 'OR',
+				[ 'key' => 'dgl_areas', 'value' => '"' . (string) $args['area'] . '"', 'compare' => 'LIKE' ],
+				[ 'key' => 'dgl_all_areas', 'value' => '1', 'compare' => '=' ],
+			];
+
+			$query->set(
+				'meta_query',
+				is_array( $existing ) && [] !== $existing
+					? [ 'relation' => 'AND', 'dgl_area' => $area, $existing ]
+					: [ 'dgl_area' => $area ]
+			);
+		}
+
 		if ( '' !== $args['topic'] ) {
 			$query->set(
 				'tax_query',
@@ -227,7 +280,7 @@ final class Filters {
 	public static function url( string $base, array $args ): string {
 		$query = array_filter(
 			array_merge(
-				[ self::PARAM_TOPIC => $args['topic'], self::PARAM_WHEN => $args['when'], self::PARAM_ORG => ( $args['org'] ?? 0 ) > 0 ? (string) (int) $args['org'] : '' ],
+				[ self::PARAM_TOPIC => $args['topic'], self::PARAM_WHEN => $args['when'], self::PARAM_ORG => ( $args['org'] ?? 0 ) > 0 ? (string) (int) $args['org'] : '', self::PARAM_AREA => (string) ( $args['area'] ?? '' ) ],
 				array_map( 'strval', (array) ( $args['fund'] ?? [] ) )
 			),
 			static fn( string $v ): bool => '' !== $v
@@ -238,6 +291,6 @@ final class Filters {
 
 	/** @param array{topic: string, when: string} $args */
 	public static function is_active( array $args ): bool {
-		return '' !== $args['topic'] || '' !== $args['when'] || ( $args['org'] ?? 0 ) > 0 || [] !== ( $args['fund'] ?? [] );
+		return '' !== $args['topic'] || '' !== $args['when'] || ( $args['org'] ?? 0 ) > 0 || '' !== ( $args['area'] ?? '' ) || [] !== ( $args['fund'] ?? [] );
 	}
 }

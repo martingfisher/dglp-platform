@@ -29,13 +29,14 @@ $dated       = in_array( $type, [ \DGL\PostTypes::EVENT, \DGL\PostTypes::TRAININ
 // Imported funding all belongs to one organisation, so "by organisation" is no help there.
 $is_fund     = \DGL\PostTypes::GRANT === $type;
 $orgs        = $is_fund ? [] : \DGL\Frontend\Filters::orgs( $type );
+$areas       = \DGL\Frontend\Filters::areas( $type );
 $fund_args   = (array) ( $filter_args['fund'] ?? [] );
 $fund_facets = $is_fund ? \DGL\Funding\Facets::labels() : [];
 $fund_fit    = $is_fund && null !== \DGL\Funding\Facets::fit_for_user( get_current_user_id() );
 $filtering   = \DGL\Frontend\Filters::is_active( $filter_args );
 $filters_on  = count( array_filter( array_diff_key( $filter_args, [ 'fund' => 1 ] ) ) ) + count( $fund_args );
 $list_base   = Frontend::archive_url( $type );
-$show_form   = [] !== $topics || [] !== $whens || [] !== $orgs || [] !== $fund_facets;
+$show_form   = [] !== $topics || [] !== $whens || [] !== $orgs || [] !== $areas || [] !== $fund_facets;
 
 global $wp_query;
 $found     = (int) $wp_query->found_posts;
@@ -107,6 +108,17 @@ $meta_line = static function ( WP_Post $item ): string {
 								<option value=""><?php esc_html_e( 'Any time', 'dgl-platform' ); ?></option>
 								<?php foreach ( $whens as $spell => $when_label ) : ?>
 									<option value="<?php echo esc_attr( $spell ); ?>"<?php selected( $filter_args['when'], $spell ); ?>><?php echo esc_html( $when_label ); ?></option>
+								<?php endforeach; ?>
+							</select>
+						</label>
+					<?php endif; ?>
+					<?php if ( [] !== $areas ) : ?>
+						<label class="dgl-listing__filter">
+							<span class="dgl-listing__filterlabel"><?php esc_html_e( 'Area of Leeds', 'dgl-platform' ); ?></span>
+							<select class="dgl-listing__select" name="<?php echo esc_attr( \DGL\Frontend\Filters::PARAM_AREA ); ?>">
+								<option value=""><?php esc_html_e( 'Anywhere in Leeds', 'dgl-platform' ); ?></option>
+								<?php foreach ( $areas as $area_key => $area_name ) : ?>
+									<option value="<?php echo esc_attr( $area_key ); ?>"<?php selected( (string) ( $filter_args['area'] ?? '' ), $area_key ); ?>><?php echo esc_html( $area_name ); ?></option>
 								<?php endforeach; ?>
 							</select>
 						</label>

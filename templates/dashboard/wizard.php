@@ -41,6 +41,7 @@ if ( FieldRegistry::STEP_DETAILS === $step ) {
 			'steps'    => $steps,
 			'post_id'  => $post->ID,
 			'singular' => $singular,
+			'admin_edit' => ! empty( $data['admin_edit'] ),
 		]
 	);
 	?>
