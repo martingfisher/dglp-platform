@@ -1297,11 +1297,56 @@
 				return;
 			}
 
-			if ( f.held ) {
-				var p = document.createElement( 'p' );
-				p.className = 'dgl-help dgl-tidy__held';
-				p.textContent = ( words.held || '%s' ).replace( '%s', label.toLowerCase() );
-				results.appendChild( p );
+			/*
+			 * Held back by the checks: still shown, with what it changed
+			 * that the checks would not pass, and a button that says so.
+			 * The person decides; it is never in "Use all".
+			 */
+			if ( f.held && f.suggested ) {
+				var warn = document.createElement( 'div' );
+				warn.className = 'dgl-tidy__card dgl-tidy__card--held';
+
+				var whead = document.createElement( 'p' );
+				whead.className = 'dgl-tidy__label';
+				whead.textContent = label;
+
+				var why = document.createElement( 'p' );
+				why.className = 'dgl-tidy__why';
+				why.textContent = words.held || '';
+
+				var diffs = document.createElement( 'ul' );
+				diffs.className = 'dgl-tidy__diffs';
+				( f.differences || [] ).forEach( function ( d ) {
+					var li = document.createElement( 'li' );
+					li.textContent = d;
+					diffs.appendChild( li );
+				} );
+
+				var wtext = document.createElement( 'div' );
+				wtext.className = 'dgl-tidy__text';
+
+				if ( 'body' === key ) {
+					wtext.innerHTML = f.suggested;
+				} else {
+					wtext.textContent = f.suggested;
+				}
+
+				var anyway = document.createElement( 'button' );
+				anyway.type = 'button';
+				anyway.className = 'dgl-button dgl-button--secondary dgl-tidy__use';
+				anyway.textContent = words.useAnyway || 'Use anyway';
+				anyway.addEventListener( 'click', function () {
+					write( key, f.suggested );
+					anyway.textContent = words.used || 'Used';
+					anyway.disabled = true;
+				} );
+
+				warn.appendChild( whead );
+				warn.appendChild( why );
+				warn.appendChild( diffs );
+				warn.appendChild( wtext );
+				warn.appendChild( anyway );
+				results.appendChild( warn );
 				return;
 			}
 

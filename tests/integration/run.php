@@ -6466,6 +6466,9 @@ $ok( ! str_contains( $td_s['fields']['body']['value'], 'script' ) && ! str_conta
 $ok( [ 'Fixed capitals', '3' ] === $td_s['notes'], 'notes are plain text' );
 $ok( [ [ 'from' => 'recieve', 'to' => 'receive' ] ] === $td_s['fields']['title']['corrections'], 'spelling changes come through, plain and real' );
 $ok( null === \DGL\Tidy\Tidy::suggestions( [ 'ok' => false ] ), 'a failed answer suggests nothing' );
+$td_h = \DGL\Tidy\Tidy::suggestions( [ 'ok' => true, 'fields' => [ 'body' => [ 'value' => '<p>Own</p>', 'held' => true, 'suggested' => '<p>Tidy</p><script>x()</script>', 'differences' => [ 'Numbers put in: 2027', '<b>x</b>' ] ] ] ] );
+$ok( $td_h['fields']['body']['held'] && '<p>Tidy</p>' === $td_h['fields']['body']['suggested'] && [ 'Numbers put in: 2027', 'x' ] === $td_h['fields']['body']['differences'], 'a held suggestion comes through cleaned, with its differences in plain text' );
+$ok( '<p>Own</p>' === $td_h['fields']['body']['value'], 'and the person\'s own text is still the value' );
 
 $td_user = (int) $sp_owner;
 delete_transient( 'dgl_tidy_' . $td_user );

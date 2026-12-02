@@ -96,11 +96,17 @@ final class Tidy {
 				}
 			}
 
+			$clean     = static fn( string $v ): string => 'body' === $key ? Content::clean( $v ) : trim( wp_strip_all_tags( $v ) );
+			$suggested = ! empty( $field['held'] ) ? $clean( (string) ( $field['suggested'] ?? '' ) ) : '';
+
 			$fields[ $key ] = [
-				'value'       => 'body' === $key ? Content::clean( $value ) : trim( wp_strip_all_tags( $value ) ),
+				'value'       => $clean( $value ),
 				'changed'     => ! empty( $field['changed'] ),
-				'held'        => ! empty( $field['held'] ),
+				'held'        => ! empty( $field['held'] ) && '' !== $suggested,
 				'corrections' => $corrections,
+				// A held field: the suggestion all the same, and in plain words what it changed that the checks would not pass.
+				'suggested'   => $suggested,
+				'differences' => array_slice( array_values( array_filter( array_map( static fn( $d ): string => mb_substr( trim( wp_strip_all_tags( (string) $d ) ), 0, 300 ), (array) ( $field['differences'] ?? [] ) ) ) ), 0, 8 ),
 			];
 		}
 
@@ -131,7 +137,8 @@ final class Tidy {
 		$response = wp_remote_post(
 			self::url(),
 			[
-				'timeout' => 60,
+				// Up to two tries at the model when the first one is held back.
+				'timeout' => 90,
 				'headers' => [
 					'Authorization' => 'Bearer ' . (string) get_option( self::OPTION_TOKEN, '' ),
 					'Content-Type'  => 'application/json',
