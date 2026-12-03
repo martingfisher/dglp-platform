@@ -2344,6 +2344,12 @@ body.dgl-body {
 .dgl-tidy__text > :first-child { margin-top: 0; }
 .dgl-tidy__text > :last-child { margin-bottom: 0; }
 .dgl-tidy__all { justify-self: start; }
+.dgl-tidy__card--held {
+	border-color: color-mix(in srgb, var(--dgl-danger-palette) 45%, var(--dgl-white));
+	background: color-mix(in srgb, var(--dgl-danger-palette) 6%, var(--dgl-white));
+}
+.dgl-tidy__why { margin: 0 0 6px; font-weight: 600; }
+.dgl-tidy__diffs { margin: 0 0 10px; padding-inline-start: 20px; }
 .dgl-tidy__notes summary { cursor: pointer; }
 
 @media (prefers-reduced-motion: reduce) {

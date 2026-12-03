@@ -40,11 +40,19 @@ export function visibleText(html: string): string {
 }
 
 /** Every run of digits, in order: dates, times, prices, phone numbers, postcodes. */
+/**
+ * Numbered points written by hand ("1. ", "2) ", "*3. ") are list markers,
+ * which a tidy turns into a real numbered list: not facts to keep. They are
+ * found at the start of a line or paragraph, or after a *, •, - or a full
+ * stop and space, so a point numbered inside a paragraph counts too. "£5. "
+ * is a price, not a marker.
+ */
+export function stripMarkers(html: string): string {
+	return html.replace(/(^|\n|>|[*•]|\s[-–]\s?|[.!?:]\s)\s*\d{1,2}[.)](?=\s)/g, '$1 ');
+}
+
 export function digitRuns(text: string): string[] {
-	// "1." or "2)" opening a line or paragraph is a list marker, which a tidy
-	// turns into a real numbered list: not a fact to keep.
-	const unnumbered = text.replace(/(^|\n|>)\s*\d{1,2}[.)]\s+/g, '$1');
-	return visibleText(unnumbered).match(/\d+/g) ?? [];
+	return visibleText(stripMarkers(text)).match(/\d+/g) ?? [];
 }
 
 /** Every link target, sorted. */
@@ -63,7 +71,7 @@ const same = (a: string[], b: string[]) => a.length === b.length && a.every((v, 
 
 /** The words a reader sees, lower case, without punctuation or list markers. */
 export function words(html: string): string[] {
-	const unnumbered = html.replace(/(^|\n|>)\s*\d{1,2}[.)]\s+/g, '$1');
+	const unnumbered = stripMarkers(html);
 	return (visibleText(unnumbered).toLowerCase().match(/[\p{L}\p{N}]+(?:['’][\p{L}]+)*/gu) ?? []).map((w) => w.replace(/’/g, "'"));
 }
 
@@ -173,6 +181,95 @@ export function whyHeld(before: string, after: string): string {
 	return a >= b * 0.85 - 10 && a <= b * 1.15 + 20 ? '' : 'length';
 }
 
+/** What is in a and not in b, counting repeats. */
+function missing(a: string[], b: string[]): string[] {
+	const left = [...b];
+	const out: string[] = [];
+	for (const x of a) {
+		const i = left.indexOf(x);
+		if (i >= 0) left.splice(i, 1);
+		else out.push(x);
+	}
+	return out;
+}
+
+/** Word-by-word differences, by longest common run: removed, added, and the pairs that replaced each other. */
+function wordChanges(a: string[], b: string[]): { removed: string[]; added: string[] } {
+	const n = Math.min(a.length, 600);
+	const m = Math.min(b.length, 600);
+	const dp: number[][] = Array.from({ length: n + 1 }, () => new Array(m + 1).fill(0));
+	for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) dp[i][j] = a[i] === b[j] ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
+	const removed: string[] = [];
+	const added: string[] = [];
+	let i = 0;
+	let j = 0;
+	while (i < n && j < m) {
+		if (a[i] === b[j]) { i++; j++; }
+		else if (dp[i + 1][j] >= dp[i][j + 1]) removed.push(a[i++]);
+		else added.push(b[j++]);
+	}
+	while (i < n) removed.push(a[i++]);
+	while (j < m) added.push(b[j++]);
+	return { removed, added };
+}
+
+/**
+ * In plain words, what a held suggestion changed that the checks would not
+ * let through: shown to the person beside a "Use anyway" button, and sent
+ * back to the model for its second try.
+ */
+export function differences(before: string, after: string): string[] {
+	const out: string[] = [];
+	const list = (xs: string[]) => xs.slice(0, 6).join(', ') + (xs.length > 6 ? ' and more' : '');
+
+	const nb = digitRuns(before);
+	const na = digitRuns(after);
+	const goneN = missing(nb, na);
+	const newN = missing(na, nb);
+	if (goneN.length) out.push(`Numbers taken out: ${list(goneN)}`);
+	if (newN.length) out.push(`Numbers put in: ${list(newN)}`);
+	if (!goneN.length && !newN.length && !same(nb, na)) out.push('Numbers moved to a different order');
+
+	const goneL = missing(hrefs(before), hrefs(after));
+	const newL = missing(hrefs(after), hrefs(before));
+	if (goneL.length) out.push(`Links taken out: ${list(goneL)}`);
+	if (newL.length) out.push(`Links put in: ${list(newL)}`);
+
+	const goneA = missing(addresses(before), addresses(after));
+	const newA = missing(addresses(after), addresses(before));
+	if (goneA.length) out.push(`Email or web addresses taken out: ${list(goneA)}`);
+	if (newA.length) out.push(`Email or web addresses put in: ${list(newA)}`);
+
+	if (!checkWords(before, after).ok) {
+		const { removed, added } = wordChanges(words(before), words(after));
+		const names = properNouns(before);
+		const swaps: string[] = [];
+		const gone: string[] = [];
+		const extra = [...added];
+		for (const r of removed) {
+			const k = extra.findIndex((x) => closeSpelling(r, x));
+			if (k >= 0 && !(PROTECTED.has(r) || PROTECTED.has(extra[k]) || names.has(r))) {
+				extra.splice(k, 1);
+				continue;
+			}
+			if (k >= 0) {
+				swaps.push(`${r} → ${extra[k]}`);
+				extra.splice(k, 1);
+			} else gone.push(r);
+		}
+		if (swaps.length) out.push(`Names changed: ${list(swaps)}`);
+		if (gone.length) out.push(`Words taken out: ${list(gone)}`);
+		if (extra.length) out.push(`Words put in: ${list(extra)}`);
+		if (!swaps.length && !gone.length && !extra.length) out.push('A lot of words were re-spelt');
+	}
+
+	const b = visibleText(before).length;
+	const a = visibleText(after).length;
+	if (b > 0 && !(a >= b * 0.85 - 10 && a <= b * 1.15 + 20)) out.push(a > b ? 'Much longer than what was written' : 'Much shorter than what was written');
+
+	return out;
+}
+
 export interface Suggestion {
 	value: string;
 	changed: boolean;
@@ -180,6 +277,9 @@ export interface Suggestion {
 	corrections: { from: string; to: string }[];
 	/** Why it was held, for the logs: numbers, links, addresses, words or length. */
 	reason?: string;
+	/** A held field: the model's text, and what in it the checks would not pass. */
+	suggested?: string;
+	differences?: string[];
 }
 
 /**
@@ -192,6 +292,6 @@ export function judge(before: string, after: unknown): Suggestion {
 	if (typeof after !== 'string' || !after.trim()) return { value: before, changed: false, held: false, ...none };
 	if (after.trim() === before.trim()) return { value: before, changed: false, held: false, ...none };
 	const why = whyHeld(before, after);
-	if (why) return { value: before, changed: false, held: true, ...none, reason: why };
+	if (why) return { value: before, changed: false, held: true, ...none, reason: why, suggested: after.trim(), differences: differences(before, after) };
 	return { value: after.trim(), changed: true, held: false, corrections: checkWords(before, after).corrections };
 }

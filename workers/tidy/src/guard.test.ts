@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { checkWords, digitRuns, hrefs, inputProblem, judge, keepsFacts } from './guard.ts';
+import { checkWords, differences, digitRuns, hrefs, inputProblem, judge, keepsFacts } from './guard.ts';
 
 test('a request needs three text fields within limits', () => {
 	assert.equal(inputProblem({ title: 'A', summary: 'B', body: '<p>C</p>' }), '');
@@ -80,4 +80,27 @@ test('WhatsApp-style asterisks becoming bold are not a word change', () => {
 	const c = checkWords('<p>*FREE* entry for *all carers*</p>', '<p><strong>Free</strong> entry for <strong>all carers</strong></p>');
 	assert.deepEqual(c, { ok: true, corrections: [] });
 	assert.equal(keepsFacts('<p>*FREE* entry for *all carers*</p>', '<p><strong>Free</strong> entry for <strong>all carers</strong></p>'), true);
+});
+
+test('points numbered inside a paragraph may become a list', () => {
+	const before = '<p>Benefits *1. RSV VACCINE* protects babies. *2. FLU VACCINE* protects adults 75 &amp; over.</p>';
+	const after = '<p>Benefits:</p><ol><li><strong>RSV vaccine</strong> protects babies.</li><li><strong>Flu vaccine</strong> protects adults 75 &amp; over.</li></ol>';
+	assert.deepEqual(digitRuns(before), ['75']);
+	assert.equal(keepsFacts(before, after), true);
+});
+
+test('a price before a full stop is not a list marker', () => {
+	assert.deepEqual(digitRuns('<p>Tickets cost £5. Doors open at 7.</p>'), ['5', '7']);
+	assert.equal(keepsFacts('<p>Tickets cost £5. Doors open at 7.</p>', '<p>Tickets cost £6. Doors open at 7.</p>'), false);
+});
+
+test('a held field says what changed, in plain words', () => {
+	const s = judge('<p>Meet on 12 March 2026 for adults</p>', '<p>Meet on 12 March 2027 for all</p>');
+	assert.equal(s.held, true);
+	assert.equal(s.value, '<p>Meet on 12 March 2026 for adults</p>');
+	assert.equal(s.suggested, '<p>Meet on 12 March 2027 for all</p>');
+	assert.ok(s.differences?.some((d) => d.includes('2026')));
+	assert.ok(s.differences?.some((d) => d.includes('2027')));
+	assert.ok(differences('Open to adults', 'Open to all').some((d) => d.includes('adults')));
+	assert.ok(differences('Welcome to LEEDS', 'Welcome to Leads').some((d) => d.includes('leeds → leads')));
 });

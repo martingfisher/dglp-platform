@@ -44,7 +44,7 @@ final class Assets {
 			self::HANDLE,
 			'window.dglTidy = ' . wp_json_encode(
 				[
-					'working' => __( 'Tidying… this usually takes 5 to 15 seconds.', 'dgl-platform' ),
+					'working' => __( 'Tidying… this usually takes 5 to 30 seconds.', 'dgl-platform' ),
 					/* translators: %d: seconds so far. */
 					'seconds' => __( '(%d seconds)', 'dgl-platform' ),
 					'nothing' => __( 'Nothing needed tidying. It reads well as it is.', 'dgl-platform' ),
@@ -55,7 +55,8 @@ final class Assets {
 					'used'    => __( 'Used', 'dgl-platform' ),
 					'useAll'  => __( 'Use all suggestions', 'dgl-platform' ),
 					'changes' => __( 'What the tidy changed', 'dgl-platform' ),
-					'held'    => __( 'Your %s is left as it is: the tidy changed a date, number or link in it, so it was not safe to suggest.', 'dgl-platform' ),
+					'held'    => __( 'Check this one carefully before using it. The tidy changed more than spelling and capitals here:', 'dgl-platform' ),
+					'useAnyway' => __( 'Use anyway', 'dgl-platform' ),
 					'labels'  => [
 						'title'   => __( 'Headline', 'dgl-platform' ),
 						'summary' => __( 'Summary', 'dgl-platform' ),

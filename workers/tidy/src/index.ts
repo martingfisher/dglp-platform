@@ -27,51 +27,88 @@ function sameSecret(a: string, b: string): boolean {
 	return diff === 0;
 }
 
-async function tidy(env: Env, input: TidyInput) {
-	const client = new Anthropic({ apiKey: await env.ANTHROPIC.get(), baseURL: 'https://api.anthropic.com', maxRetries: 1, timeout: 50_000 });
+type Turn = { role: 'user' | 'assistant'; content: string };
 
+const LABELS: Record<string, string> = { title: 'headline', summary: 'summary', body: 'description' };
+
+async function ask(client: Anthropic, messages: Turn[]) {
 	const res = await client.messages.create({
 		model: MODEL,
 		max_tokens: 16000,
 		system: [{ type: 'text', text: SYSTEM_PROMPT, cache_control: { type: 'ephemeral' } }],
-		messages: [
-			{
-				role: 'user',
-				content: `<headline>${input.title}</headline>\n<summary>${input.summary}</summary>\n<description>${input.body}</description>`,
-			},
-		],
+		messages,
 		output_config: { effort: 'low', format: { type: 'json_schema', schema: TIDY_SCHEMA as unknown as Record<string, unknown> } },
 	} as never);
 
 	const r = res as unknown as { stop_reason: string; content: { type: string; text?: string }[]; usage: { input_tokens: number; output_tokens: number } };
 
 	if (r.stop_reason !== 'end_turn') {
-		return { ok: false as const, error: r.stop_reason === 'refusal' ? 'This text could not be tidied automatically.' : 'The tidy did not finish. Try again.' };
+		return { error: r.stop_reason === 'refusal' ? 'This text could not be tidied automatically.' : 'The tidy did not finish. Try again.' };
 	}
 
 	const text = r.content.find((b) => b.type === 'text')?.text ?? '';
-	let out: Record<string, unknown>;
 	try {
-		out = JSON.parse(text);
+		return { out: JSON.parse(text) as Record<string, unknown>, text, usage: r.usage };
 	} catch {
-		return { ok: false as const, error: 'The tidy came back unreadable. Try again.' };
+		return { error: 'The tidy came back unreadable. Try again.' };
+	}
+}
+
+async function tidy(env: Env, input: TidyInput) {
+	const client = new Anthropic({ apiKey: await env.ANTHROPIC.get(), baseURL: 'https://api.anthropic.com', maxRetries: 1, timeout: 45_000 });
+	const keys = ['title', 'summary', 'body'] as const;
+	const first: Turn = { role: 'user', content: `<headline>${input.title}</headline>\n<summary>${input.summary}</summary>\n<description>${input.body}</description>` };
+
+	const one = await ask(client, [first]);
+	if ('error' in one) return { ok: false as const, error: one.error };
+
+	const fields = Object.fromEntries(keys.map((k) => [k, judge(input[k], one.out[k])])) as Record<(typeof keys)[number], ReturnType<typeof judge>>;
+	let notes = one.out.notes;
+	const usage = { input: one.usage.input_tokens, output: one.usage.output_tokens, tries: 1 };
+
+	/*
+	 * A field the checks held back gets one more try: the model is told
+	 * exactly what it changed that it must not, and its answer is checked
+	 * again. A field that passes the second time is offered as normal.
+	 */
+	const held = keys.filter((k) => fields[k].held);
+
+	if (held.length) {
+		const problems = held.map((k) => `In the ${LABELS[k]}: ${(fields[k].differences ?? []).join('; ')}.`).join('\n');
+		const two = await ask(client, [
+			first,
+			{ role: 'assistant', content: one.text },
+			{
+				role: 'user',
+				content: `Some of those changes are not allowed, because they change what the text says:\n${problems}\nReturn all three fields again. Put back every number, link, email address and word exactly as it was written, apart from spelling corrections of a letter or two and capitals. Numbered points may become a numbered list. Keep your other corrections.`,
+			},
+		]);
+
+		if (!('error' in two)) {
+			usage.input += two.usage.input_tokens;
+			usage.output += two.usage.output_tokens;
+			usage.tries = 2;
+
+			for (const k of held) {
+				const again = judge(input[k], two.out[k]);
+				// The second try replaces the first, passed or not: if still
+				// held, its differences are the ones the person sees.
+				fields[k] = again;
+			}
+
+			notes = two.out.notes ?? notes;
+		}
 	}
 
-	const fields = {
-		title: judge(input.title, out.title),
-		summary: judge(input.summary, out.summary),
-		body: judge(input.body, out.body),
-	};
-
-	for (const [key, f] of Object.entries(fields)) {
-		if (f.held) console.log(JSON.stringify({ held: key, reason: f.reason, before: (input as unknown as Record<string, string>)[key].slice(0, 300), after: String(out[key] ?? '').slice(0, 300) }));
+	for (const k of keys) {
+		if (fields[k].held) console.log(JSON.stringify({ held: k, reason: fields[k].reason, differences: fields[k].differences, before: input[k].slice(0, 300) }));
 	}
 
 	return {
 		ok: true as const,
 		fields,
-		notes: Array.isArray(out.notes) ? out.notes.filter((n): n is string => typeof n === 'string').slice(0, 10) : [],
-		usage: { input: r.usage.input_tokens, output: r.usage.output_tokens },
+		notes: Array.isArray(notes) ? notes.filter((n): n is string => typeof n === 'string').slice(0, 10) : [],
+		usage,
 	};
 }
 
