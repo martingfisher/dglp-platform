@@ -55,6 +55,17 @@ final class Crawl {
 		add_filter( 'rank_math/json_ld', [ self::class, 'rank_math_json_ld' ], 999 );
 		add_action( 'wp_head', [ self::class, 'quiet_rank_math' ], 0 );
 		add_filter( 'robots_txt', [ self::class, 'robots_txt' ], 20 );
+
+		/*
+		 * Rank Math builds each sitemap on request, then keeps a copy until a post of that type
+		 * changes. It finds the copy to throw away through one list in one option, and crawlers
+		 * fetching several sitemaps at once overwrite each other's entries in it. A copy missing
+		 * from the list is never thrown away: on 7 December the training, spaces, topics and two
+		 * news sitemaps were weeks old, listing courses that had expired (404) and missing new
+		 * ones. A sitemap here is a few hundred rows and the CDN caches it anyway, so build it
+		 * fresh each time.
+		 */
+		add_filter( 'rank_math/sitemap/enable_caching', '__return_false' );
 		add_action( 'init', [ self::class, 'add_rules' ] );
 		add_filter( 'query_vars', [ self::class, 'add_query_var' ] );
 		add_action( 'template_redirect', [ self::class, 'serve' ], 1 );
