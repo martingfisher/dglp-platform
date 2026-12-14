@@ -55,6 +55,7 @@ final class Signup {
 		public readonly ?string $decided_at,
 		public readonly int $decided_by,
 		public readonly string $stored_kind = '',
+		public readonly ?string $reminded_at = null,
 	) {}
 
 	/**
@@ -80,6 +81,7 @@ final class Signup {
 			$row['decided_at'] ?? null,
 			(int) $row['decided_by'],
 			(string) ( $row['kind'] ?? '' ),
+			isset( $row['reminded_at'] ) ? (string) $row['reminded_at'] : null,
 		);
 	}
 

@@ -415,6 +415,15 @@ hours; after that they ask for another. When they click it:
   postcode alone, is shown as "Is it one of these?" and they can say it is
   not. A registration lands in your queue as "Registered X".
 
+If somebody starts joining and has not finished a day later, they are sent
+one reminder between 8am and 8pm with a fresh link. It says the link may have
+gone to a junk folder (if they never used it) or that they did not get to the
+end (if they did), and asks them to reply if something got in the way,
+including with a screen reader or the keyboard. Replies come to the team
+inbox. Nobody gets a second reminder, and nobody who already has an account
+gets one. `wp dgl join status <email>` shows whether one went
+(`join_reminded`).
+
 Owners invite and remove colleagues themselves from the Members tab of their
 organisation profile. An invitation skips the check. A removed colleague is
 signed out everywhere and emailed.

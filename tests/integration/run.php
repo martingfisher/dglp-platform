@@ -2829,6 +2829,76 @@ for ( $i = 0; $i < \DGL\Joining\Guard::PER_SIGNUP_LOOKUPS; $i++ ) {
 $ok( 429 === $a['status'], 'the sixty-first ask in an hour is refused' );
 $wpdb->delete( SignupStore::name(), [ 'email' => 'typing@livecheck.test' ] );
 
+$group( 'Joining: one reminder a day later, with a fresh link' );
+
+use DGL\Joining\Reminder;
+
+// Noon in Leeds, so the run is inside sending hours whatever the clock says.
+$rm_now   = ( new DateTimeImmutable( 'today 12:00', wp_timezone() ) )->getTimestamp();
+$rm_at    = static fn( int $hours_ago ): string => gmdate( 'Y-m-d H:i:s', $rm_now - $hours_ago * 3600 );
+$rm_since = get_option( Reminder::OPTION_SINCE, '' );
+$ok( '' !== $rm_since, 'the migration set the date reminders start from' );
+update_option( Reminder::OPTION_SINCE, $rm_at( 40 ), false );
+$wpdb->query( $wpdb->prepare( 'DELETE FROM ' . SignupStore::name() . ' WHERE email LIKE %s', '%@remind.test' ) );
+
+$sent_links = []; $sent_to = [];
+Joining::start( 'stuck@remind.test' );
+$rm_first = (string) end( $sent_links );
+$rm_old   = SignupStore::for_email( 'stuck@remind.test' )[0];
+$wpdb->update( SignupStore::name(), [ 'created_at' => $rm_at( 30 ) ], [ 'id' => $rm_old->id ] );
+$rm_early = SignupStore::start( 'early@remind.test', 'remind.test', $rm_at( -10 ) );
+$wpdb->update( SignupStore::name(), [ 'created_at' => $rm_at( 45 ) ], [ 'id' => $rm_early['id'] ] );
+$rm_young = SignupStore::start( 'young@remind.test', 'remind.test', $rm_at( -10 ) );
+$wpdb->update( SignupStore::name(), [ 'created_at' => $rm_at( 3 ) ], [ 'id' => $rm_young['id'] ] );
+$rm_member = SignupStore::start( 'dgl_alice@example.test', 'example.test', $rm_at( -10 ) );
+$wpdb->update( SignupStore::name(), [ 'created_at' => $rm_at( 30 ) ], [ 'id' => $rm_member['id'] ] );
+
+$ok( 0 === Reminder::send_due( ( new DateTimeImmutable( 'today 03:00', wp_timezone() ) )->getTimestamp() ), 'nothing is sent in the night' );
+
+$sent_links = []; $sent_to = [];
+$rm_count = Reminder::send_due( $rm_now );
+$ok( 1 === $rm_count && [ 'stuck@remind.test' ] === $sent_to, 'a sign-up unfinished after a day gets one reminder, and nobody else does: ' . implode( ' | ', $sent_to ) );
+$ok( 1 === count( $sent_links ) && $sent_links[0] !== $rm_first && str_contains( $sent_links[0], '/dashboard/join/' ), 'with a fresh link' );
+$rm_new_token = trim( (string) substr( rtrim( $sent_links[0] ?? '', '/' ), strrpos( rtrim( $sent_links[0] ?? '', '/' ), '/' ) + 1 ), '/' );
+$rm_new = SignupStore::find_by_token( $rm_new_token );
+$ok( null !== $rm_new && Signup::UNVERIFIED === $rm_new->state && null !== $rm_new->reminded_at, 'the fresh link is a new sign-up, marked reminded so it is never followed by another' );
+$ok( Signup::SUPERSEDED === SignupStore::find( $rm_old->id )->state && null !== SignupStore::find( $rm_old->id )->reminded_at, 'and the first link is retired once the reminder has gone' );
+$ok( '' === Joining::verify( $rm_new_token )['error'], 'the fresh link works' );
+$ok( null === SignupStore::find( $rm_early['id'] )->reminded_at, 'a sign-up from before reminders were switched on is left alone' );
+$ok( null === SignupStore::find( $rm_young['id'] )->reminded_at, 'one started three hours ago is not due yet' );
+$ok( null !== SignupStore::find( $rm_member['id'] )->reminded_at, 'an address that already has an account is marked done without an email' );
+$ok( 0 === Reminder::send_due( $rm_now ), 'a second run sends nothing more' );
+
+// A reminder that cannot be sent leaves the first link working and tries again.
+$sent_links = []; $sent_to = [];
+Joining::start( 'unlucky@remind.test' );
+$rm_unlucky = SignupStore::for_email( 'unlucky@remind.test' )[0];
+$wpdb->update( SignupStore::name(), [ 'created_at' => $rm_at( 30 ) ], [ 'id' => $rm_unlucky->id ] );
+add_filter( 'pre_wp_mail', '__return_false', 20 );
+$ok( 0 === Reminder::send_due( $rm_now ), 'when the email fails nothing counts as sent' );
+remove_filter( 'pre_wp_mail', '__return_false', 20 );
+$ok( 1 === count( SignupStore::for_email( 'unlucky@remind.test' ) ) && Signup::UNVERIFIED === SignupStore::find( $rm_unlucky->id )->state && null === SignupStore::find( $rm_unlucky->id )->reminded_at, 'the first link still works, the half-made one is gone, and it is due again next hour' );
+$ok( 1 === Reminder::send_due( $rm_now ), 'and the next run sends it' );
+
+// The one-off catch-up reaches back past the start date, by days asked for.
+$rm_week = SignupStore::start( 'lastweek@remind.test', 'remind.test', $rm_at( -10 ) );
+$wpdb->update( SignupStore::name(), [ 'created_at' => $rm_at( 8 * 24 ) ], [ 'id' => $rm_week['id'] ] );
+$ok( 0 === Reminder::send_due( $rm_now ), 'the hourly run leaves a week-old sign-up alone' );
+$rm_ids = static fn( array $list ): array => array_map( static fn( Signup $s ): int => $s->id, $list );
+$ok( in_array( $rm_week['id'], $rm_ids( Reminder::catch_up_list( 10, $rm_now ) ), true ) && ! in_array( $rm_week['id'], $rm_ids( Reminder::catch_up_list( 5, $rm_now ) ), true ), 'the catch-up finds it within ten days and not within five' );
+$sent_bodies = [];
+$ok( Reminder::remind( SignupStore::find( $rm_week['id'] ), $rm_now ) && str_contains( (string) end( $sent_bodies ), 'On ' ) && ! str_contains( (string) end( $sent_bodies ), 'Yesterday' ), 'and its email gives the day it started, not "yesterday"' );
+$ok( ! in_array( $rm_week['id'], $rm_ids( Reminder::catch_up_list( 10, $rm_now ) ), true ), 'a second catch-up does not write to it again' );
+
+update_option( \DGL\Email\Routing::OPTION_ENABLED, 0 );
+$rm_off = SignupStore::start( 'off@remind.test', 'remind.test', $rm_at( -10 ) );
+$wpdb->update( SignupStore::name(), [ 'created_at' => $rm_at( 30 ) ], [ 'id' => $rm_off['id'] ] );
+$ok( 0 === Reminder::send_due( $rm_now ) && null === SignupStore::find( $rm_off['id'] )->reminded_at, 'with email switched off, nothing is touched' );
+update_option( \DGL\Email\Routing::OPTION_ENABLED, 1 );
+
+$wpdb->query( $wpdb->prepare( 'DELETE FROM ' . SignupStore::name() . ' WHERE email LIKE %s OR id = %d', '%@remind.test', $rm_member['id'] ) );
+update_option( Reminder::OPTION_SINCE, $rm_since, false );
+
 remove_filter( 'pre_wp_mail', '__return_true' );
 update_option( \DGL\Email\Routing::OPTION_ENABLED, $mail_was_on );
 

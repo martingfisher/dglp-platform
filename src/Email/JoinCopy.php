@@ -34,6 +34,48 @@ final class JoinCopy {
 	}
 
 	/**
+	 * To the person, a day after they started joining and did not finish.
+	 * Sent once. A fresh link, and a person to reply to if something got in
+	 * the way: every email's reply address is the DGL team's inbox.
+	 *
+	 * @param bool   $opened  Whether they had opened the first link (stopped on
+	 *                        the second page) or never used it (perhaps it went
+	 *                        to a junk folder).
+	 * @param string $started When they started, as a person says it: "On
+	 *                        Monday 7 December" or "Yesterday".
+	 */
+	public static function reminder( string $link, bool $opened, string $started = 'Yesterday' ): Message {
+		return new Message(
+			key: 'join_reminder',
+			audience: 'joiner',
+			subject: __( 'Did something get in the way of joining Doing Good Leeds?', 'dgl-platform' ),
+			preheader: __( 'Here is a fresh link, and a person to ask if you need a hand.', 'dgl-platform' ),
+			heading: __( 'Finish joining when you are ready', 'dgl-platform' ),
+			paragraphs: [
+				$opened
+					? sprintf(
+						/* translators: %s: when, e.g. "Yesterday" or "On Monday 7 December". */
+						__( '%s you started joining the Doing Good Leeds platform but did not get to the end.', 'dgl-platform' ),
+						$started
+					)
+					: sprintf(
+						/* translators: %s: when, e.g. "Yesterday" or "On Monday 7 December". */
+						__( '%s you asked to join the Doing Good Leeds platform, but the link we sent has not been used. It may have gone to a junk or spam folder.', 'dgl-platform' ),
+						$started
+					),
+				__( 'Here is a fresh link. It works for two days, and the one we sent before no longer does.', 'dgl-platform' ),
+				__( 'If something did not work for you, including with a screen reader or the keyboard, reply to this email and tell us what happened. A person on the DGL team will read it and help you finish.', 'dgl-platform' ),
+			],
+			cta_label: __( 'Finish joining', 'dgl-platform' ),
+			cta_url: $link,
+			footnotes: [
+				__( 'This is the only reminder we will send. If you did not mean to join, ignore it and nothing will happen.', 'dgl-platform' ),
+				Footer::questions(),
+			]
+		);
+	}
+
+	/**
 	 * To the organisation's owners: somebody arrived, by domain or because
 	 * the team checked them.
 	 */

@@ -49,3 +49,31 @@ Harness::assert_same( UserContext::ORG_CONTRIBUTOR, Rules::role_for( 1 ), 'every
 Harness::assert_same( '', Rules::org_name_problem( 'Armley Helping Hands', [ 'Leeds Mind' ] ), 'a new name is fine' );
 Harness::assert_true( '' !== Rules::org_name_problem( 'leeds mind', [ 'Leeds Mind' ] ), 'a name already on the list is refused, whatever the case' );
 Harness::assert_true( '' !== Rules::org_name_problem( 'AB', [] ), 'a two-letter name is not a name' );
+
+Harness::group( 'Joining: one reminder, a day later, in the daytime' );
+
+use DGL\Joining\Reminder;
+
+$london = new DateTimeZone( 'Europe/London' );
+Harness::assert_false( Reminder::in_sending_hours( new DateTimeImmutable( '2026-12-15 07:59', $london ) ), 'nothing goes before 8am' );
+Harness::assert_true( Reminder::in_sending_hours( new DateTimeImmutable( '2026-12-15 08:00', $london ) ), 'from 8am' );
+Harness::assert_true( Reminder::in_sending_hours( new DateTimeImmutable( '2026-12-15 19:59', $london ) ), 'until just before 8pm' );
+Harness::assert_false( Reminder::in_sending_hours( new DateTimeImmutable( '2026-12-15 20:00', $london ) ), 'and nothing from 8pm' );
+
+$rm_now = strtotime( '2026-12-15 12:00:00 UTC' );
+Harness::assert_same( [ '2026-12-12 12:00:00', '2026-12-14 12:00:00' ], Reminder::window( $rm_now, '2026-01-01 00:00:00' ), 'due once a sign-up is a day old, looking back three days' );
+Harness::assert_same( [ '2026-12-14 09:00:00', '2026-12-14 12:00:00' ], Reminder::window( $rm_now, '2026-12-14 09:00:00' ), 'never reaching back before reminders were switched on' );
+[ $rm_from, $rm_to ] = Reminder::window( $rm_now, '2026-12-15 09:00:00' );
+Harness::assert_true( $rm_from > $rm_to, 'on the first day there is nothing old enough, so the window is empty' );
+
+$rm_opened = \DGL\Email\JoinCopy::reminder( 'https://example.test/join/new', true );
+$rm_never  = \DGL\Email\JoinCopy::reminder( 'https://example.test/join/new', false );
+Harness::assert_same( 'https://example.test/join/new', $rm_opened->cta_url, 'the reminder carries the fresh link' );
+Harness::assert_true( str_contains( $rm_opened->paragraphs[0], 'did not get to the end' ), 'somebody who opened the link is told they did not finish' );
+Harness::assert_true( str_contains( $rm_never->paragraphs[0], 'junk or spam' ), 'somebody who never opened it is told where it may have gone' );
+Harness::assert_true( str_contains( implode( ' ', $rm_opened->paragraphs ), 'reply to this email' ) && str_contains( implode( ' ', $rm_opened->paragraphs ), 'screen reader' ), 'and both are asked to reply if something got in the way' );
+Harness::assert_true( str_contains( implode( ' ', $rm_opened->footnotes ), 'only reminder' ), 'and told it is the only one' );
+$rm_dated = \DGL\Email\JoinCopy::reminder( 'https://example.test/join/new', true, 'On Monday 7 December' );
+Harness::assert_true( str_starts_with( $rm_dated->paragraphs[0], 'On Monday 7 December you started joining' ), 'an older sign-up is told the day it started, not "yesterday"' );
+Harness::assert_true( str_starts_with( $rm_opened->paragraphs[0], 'Yesterday you started' ), 'the next-day one says yesterday' );
+Harness::assert_false( str_contains( strtolower( $rm_opened->subject . ' ' . implode( ' ', $rm_opened->paragraphs ) ), 'honest' ), 'no claims of honesty in the copy' );
