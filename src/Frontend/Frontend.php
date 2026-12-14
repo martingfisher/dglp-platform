@@ -50,6 +50,7 @@ final class Frontend {
 		Seo::init();
 		HomeBlocks::init();
 		FeedBlock::init();
+		IconListLabels::init();
 		ListingIntro::init();
 		add_action( 'template_redirect', [ \DGL\Events\Ics::class, 'serve' ], 5 );
 		add_action( 'template_redirect', [ self::class, 'directory_status' ] );

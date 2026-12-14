@@ -497,3 +497,8 @@ body.dgl-mapdialog-open { overflow: hidden; }
 	.dgl-venue__bar b { display: block; color: var(--dgl-text); font-size: 1.05em; }
 	.dgl-venue__bar .dgl-pub__button { padding: 12px 22px; }
 }
+
+/* The error summary lists each problem as a link to its box. */
+.dgl-enquiry__errors { margin: 0; padding-left: 1.2em; }
+
+.dgl-enquiry__errors a { color: inherit; text-decoration: underline; }

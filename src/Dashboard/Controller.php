@@ -698,6 +698,29 @@ final class Controller {
 				wp_safe_redirect( Router::url() );
 				exit;
 			}
+
+			/*
+			 * The second page sent the person back. Record why, so a sign-up
+			 * that stops here can be told apart from one whose link was only
+			 * opened (by a person, or by a mail scanner checking links). No
+			 * typed values are kept: the route, the box and the message only.
+			 */
+			if ( '' !== $data['error'] || '' !== $data['check'] ) {
+				\DGL\Audit\Log::record(
+					'join_turned_back',
+					'signup',
+					(int) $signup->id,
+					0,
+					(string) $signup->email,
+					[
+						'intent'  => $intent,
+						'field'   => $data['error_field'],
+						'check'   => $data['check'],
+						'message' => '' !== $data['error'] ? $data['error'] : ( 'blocked' === $data['check'] ? 'already registered' : 'possible duplicate' ),
+					],
+					0
+				);
+			}
 		}
 
 		self::screen( 'join', $data, $title );

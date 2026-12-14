@@ -6481,6 +6481,16 @@ $td_live = is_wp_error( \DGL\Dashboard\UploadEndpoint::may_edit( $sp_owner, $sq_
 $ok( $td_live, 'a listing that is on the site cannot be tidied in place' );
 $ok( is_wp_error( \DGL\Dashboard\UploadEndpoint::may_edit( 0, $jt_news ) ), 'nor by somebody signed out' );
 
+/* ------------------------------------------------ icon list link names */
+
+$il_html  = '<ul><li class="gspb_iconsList__item" data-id="0"><a class="gspb_iconsList__link" href="/cookies/"></a><span>Cookies Policy</span></li><li class="gspb_iconsList__item" data-id="1"><a class="gspb_iconsList__link" href="/x" title="Kept"></a></li><li class="gspb_iconsList__item" data-id="2"><span>No link</span></li><li class="gspb_iconsList__item" data-id="3"><a class="gspb_iconsList__link" href="/c"></a></li></ul>';
+$il_items = [ [ 'content' => 'Cookies Policy' ], [ 'content' => 'Terms' ], [ 'content' => 'No link' ], [ 'content' => '<strong>Contact</strong> &amp; help' ] ];
+$il_out   = apply_filters( 'render_block_' . \DGL\Frontend\IconListLabels::BLOCK, $il_html, [ 'attrs' => [ 'iconsList' => $il_items ] ] );
+$ok( str_contains( $il_out, 'aria-label="Cookies Policy" class="gspb_iconsList__link" href="/cookies/"' ), 'an empty icon-list link is named after its item' );
+$ok( ! str_contains( $il_out, 'aria-label="Terms"' ) && str_contains( $il_out, 'title="Kept"' ), 'a link that already has a name keeps it' );
+$ok( str_contains( $il_out, 'aria-label="Contact &amp; help"' ), 'markup in the item is stripped from the name' );
+$ok( $il_html === apply_filters( 'render_block_' . \DGL\Frontend\IconListLabels::BLOCK, $il_html, [ 'attrs' => [] ] ), 'a block with no items is left as it is' );
+
 /* ----------------------------------------------------------------- report */
 
 echo "\n" . str_repeat( '-', 60 ) . "\n";
