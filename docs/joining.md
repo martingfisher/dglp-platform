@@ -174,6 +174,13 @@ the person is its pending owner, they can draft, and the team are emailed. The
 review queue lists new organisations to verify; `/dashboard/review/join/<id>`
 verifies or refuses with a reason. Public providers never match.
 
+A sign-up still unfinished a day after it started gets one reminder
+(`Reminder`, on the hourly sweep, 8am to 8pm Leeds time): a fresh link, which
+starts a new sign-up marked `reminded_at` so it is never reminded again, and
+the earlier link is retired only once the email has gone. Sign-ups from before
+schema 15 are left alone by the hourly run; `wp dgl join remind --days=<n>
+[--dry-run]` is the one-off catch-up for those, by hand.
+
 ## Decisions that were open
 
 Each of these changes what gets built. Recommendations given.

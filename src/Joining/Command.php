@@ -23,6 +23,47 @@ final class Command {
 	}
 
 	/**
+	 * Send the one reminder to unfinished sign-ups from the last few days,
+	 * now, whatever the start date the hourly run keeps to. Each address is
+	 * reminded once only, ever: a second run sends nothing to anyone already
+	 * reminded.
+	 *
+	 * ## OPTIONS
+	 *
+	 * [--days=<days>]
+	 * : How far back to look.
+	 * ---
+	 * default: 10
+	 * ---
+	 *
+	 * [--dry-run]
+	 * : Count who would be written to, and send nothing.
+	 *
+	 * @when after_wp_load
+	 */
+	public function remind( array $args, array $assoc ): void {
+		if ( ! Routing::is_enabled() ) {
+			WP_CLI::error( 'Sending is switched off.' );
+		}
+
+		$list   = Reminder::catch_up_list( (int) ( $assoc['days'] ?? 10 ) );
+		$opened = count( array_filter( $list, static fn( Signup $s ): bool => Signup::VERIFIED === $s->state ) );
+
+		WP_CLI::log( sprintf( '%d unfinished: %d opened their link, %d never did.', count( $list ), $opened, count( $list ) - $opened ) );
+
+		if ( isset( $assoc['dry-run'] ) ) {
+			return;
+		}
+
+		$sent = 0;
+		foreach ( $list as $signup ) {
+			$sent += Reminder::remind( $signup ) ? 1 : 0;
+		}
+
+		WP_CLI::success( sprintf( '%d reminders sent. The rest already have an account or could not be sent (those are tried again by the hourly run).', $sent ) );
+	}
+
+	/**
 	 * Everything the site knows about one address's attempts to join.
 	 *
 	 * ## OPTIONS

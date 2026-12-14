@@ -191,6 +191,9 @@ final class Install {
 		// Schema 13: members lose upload_files and the item primitives (Roles::install above rewrites the role).
 		// Schema 14: news locations move to the ward list.
 		\DGL\Schema\Types\News::migrate_locations();
+		// Schema 15: sign-ups gain reminded_at (dbDelta above). Reminders
+		// start from here: earlier unfinished sign-ups are not written to.
+		\DGL\Joining\Reminder::start_from_now();
 
 		update_option( self::DB_VERSION_OPTION, DB_VERSION, false );
 	}
