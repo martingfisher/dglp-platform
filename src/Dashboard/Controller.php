@@ -516,7 +516,7 @@ final class Controller {
 	 */
 	private static function join( string $token ): void {
 		$title = __( 'Join the Doing Good Leeds platform', 'dgl-platform' );
-		$data  = [ 'stage' => 'email', 'email' => '', 'error' => '', 'token' => $token, 'orgs' => [], 'values' => [], 'pickable' => [], 'matches' => [], 'check' => '', 'intent' => '' ];
+		$data  = [ 'stage' => 'email', 'email' => '', 'error' => '', 'error_field' => '', 'token' => $token, 'orgs' => [], 'values' => [], 'pickable' => [], 'matches' => [], 'check' => '', 'intent' => '' ];
 
 		if ( is_user_logged_in() ) {
 			/*
@@ -577,8 +577,9 @@ final class Controller {
 					return;
 				}
 
-				$data['error'] = $result['error'];
-				$data['email'] = $email;
+				$data['error']       = $result['error'];
+				$data['error_field'] = 'invalid' === ( $result['code'] ?? '' ) ? 'dgl_email' : '';
+				$data['email']       = $email;
 			}
 
 			$data['stamp'] = \DGL\Joining\Guard::stamp();
@@ -635,26 +636,36 @@ final class Controller {
 			];
 			$data['intent'] = in_array( $intent, [ 'join', 'claim', 'register', 'individual' ], true ) ? $intent : $data['intent'];
 
+			/*
+			 * Each problem names the box it is about, so the page can mark that
+			 * box and link to it from the message. A screen reader user is
+			 * told what is wrong and taken to where it is, rather than left to
+			 * find out by going through the form again.
+			 */
 			$problem = InviteRules::password_problem( $password, $confirm );
+			$field   = '' !== $problem ? 'dgl_password' : '';
 
 			if ( '' === $problem && 'claim' === $intent && $claim_org <= 0 ) {
 				$problem = __( 'Choose your organisation from the list, or register it if it is not there.', 'dgl-platform' );
+				$field   = 'dgl_claim_org';
 			}
 
 			if ( '' === $problem && 'register' === $intent ) {
-				$problem = self::registration_input_problem( $data['values'] );
+				[ $problem, $field ] = self::registration_input_problem( $data['values'] );
 			}
 
 			// The round-up is the reason for this kind of account, and it is
 			// opt in, so the box has to be ticked for it.
 			if ( '' === $problem && 'individual' === $intent && ! $digest ) {
 				$problem = __( 'Tick the round-up box at the bottom so we can send it to you.', 'dgl-platform' );
+				$field   = 'dgl_digest_optin';
 			}
 
 			$result = null;
 
 			if ( '' !== $problem ) {
-				$data['error'] = $problem;
+				$data['error']       = $problem;
+				$data['error_field'] = $field;
 			} elseif ( 'join' === $intent ) {
 				$result = \DGL\Joining\Joining::join( $signup, (int) ( $post['dgl_org_id'] ?? 0 ), $name, $password, $digest );
 			} elseif ( 'claim' === $intent ) {
@@ -666,7 +677,8 @@ final class Controller {
 				unset( $details['name'], $details['claim_org'], $details['claim_note'], $details['digest_optin'] );
 				$result = \DGL\Joining\Joining::register( $signup, $details['org_name'], $details, $name, $password, $confirmed, $digest );
 			} else {
-				$data['error'] = __( 'Choose what to do.', 'dgl-platform' );
+				$data['error']       = __( 'Choose what to do.', 'dgl-platform' );
+				$data['error_field'] = 'dgl-intent';
 			}
 
 			if ( is_wp_error( $result ) ) {
@@ -699,18 +711,19 @@ final class Controller {
 	 * organisation must not be stopped by an empty registration field.
 	 *
 	 * @param array<string, string> $values
+	 * @return array{0: string, 1: string} The problem, and the id of the box it is about.
 	 */
-	private static function registration_input_problem( array $values ): string {
+	private static function registration_input_problem( array $values ): array {
 		if ( '' === trim( $values['org_name'] ) ) {
-			return __( 'Give the organisation its name.', 'dgl-platform' );
+			return [ __( 'Give the organisation its name.', 'dgl-platform' ), 'dgl_org_name' ];
 		}
 
 		if ( ! is_email( $values['org_email'] ) ) {
-			return __( 'Give a public contact email address for the organisation.', 'dgl-platform' );
+			return [ __( 'Give a public contact email address for the organisation.', 'dgl-platform' ), 'dgl_org_email' ];
 		}
 
 		if ( '' !== $values['org_website'] && ! \DGL\Schema\Links::is_secure( $values['org_website'] ) ) {
-			return __( 'The website has to start with https://. The site does not link to pages served over plain http. Leave it out for now if the site has no https, and the DGL team can help.', 'dgl-platform' );
+			return [ __( 'The website has to start with https://. The site does not link to pages served over plain http. Leave it out for now if the site has no https, and the DGL team can help.', 'dgl-platform' ), 'dgl_org_website' ];
 		}
 
 		$postcode = \DGL\Org\Schema::find( 'org_postcode' );
@@ -719,11 +732,11 @@ final class Controller {
 			$checked = \DGL\Schema\Validator::validate( [ $postcode ], [ 'org_postcode' => $values['org_postcode'] ] );
 
 			if ( isset( $checked['errors']['org_postcode'] ) ) {
-				return (string) $checked['errors']['org_postcode'];
+				return [ (string) $checked['errors']['org_postcode'], 'dgl_org_postcode' ];
 			}
 		}
 
-		return '';
+		return [ '', '' ];
 	}
 
 	/**
