@@ -29,6 +29,23 @@ $matches  = (array) ( $data['matches'] ?? [] );
 $intent   = (string) ( $data['intent'] ?? '' );
 $token    = (string) ( $data['token'] ?? '' );
 $v        = static fn( string $k ): string => (string) ( $values[ $k ] ?? '' );
+$bad      = (string) ( $data['error_field'] ?? '' );
+
+/*
+ * The box an error is about is marked invalid and pointed at the message,
+ * so a screen reader says "invalid" and reads the reason on arriving there.
+ */
+$invalid = static fn( string $id ): string => $id === $bad ? ' aria-invalid="true" aria-describedby="dgl-form-error"' : '';
+
+/*
+ * Hints under a box are read out with it. $hint is the id of the hint,
+ * joined with the error when the box is the one the error is about.
+ */
+$described = static function ( string $id, string $hint ) use ( $bad ): string {
+	$ids = $id === $bad ? 'dgl-form-error ' . $hint : $hint;
+
+	return ( $id === $bad ? ' aria-invalid="true"' : '' ) . ' aria-describedby="' . esc_attr( $ids ) . '"';
+};
 
 $reasons_of = static function ( array $match ): string {
 	$words = array_map( [ Duplicates::class, 'reason_label' ], (array) ( $match['reasons'] ?? [] ) );
@@ -47,7 +64,20 @@ $reasons_of = static function ( array $match ): string {
 	</header>
 
 	<?php if ( '' !== $error ) : ?>
-		<div class="dgl-alert" role="alert"><p><?php echo esc_html( $error ); ?></p></div>
+		<?php
+		/*
+		 * The page reloads with the error, and a screen reader does not
+		 * reliably announce an alert that is already there on load. So the
+		 * message takes focus (dashboard.js, data-dgl-focus) and links to the
+		 * box it is about.
+		 */
+		?>
+		<div class="dgl-alert" role="alert" id="dgl-form-error" tabindex="-1" data-dgl-focus>
+			<p><?php echo esc_html( $error ); ?></p>
+			<?php if ( '' !== $bad ) : ?>
+				<p><a class="dgl-alert__jump" href="#<?php echo esc_attr( $bad ); ?>"><?php echo 'dgl-intent' === $bad ? esc_html__( 'Go to the question', 'dgl-platform' ) : esc_html__( 'Go to the box', 'dgl-platform' ); ?></a></p>
+			<?php endif; ?>
+		</div>
 	<?php endif; ?>
 
 	<?php if ( 'exists' === $stage ) : ?>
@@ -81,8 +111,8 @@ $reasons_of = static function ( array $match ): string {
 			</div>
 			<div class="dgl-field-row">
 				<label class="dgl-label" for="dgl_email"><?php esc_html_e( 'Your work email address', 'dgl-platform' ); ?> <span class="dgl-req" aria-hidden="true">*</span></label>
-				<input class="dgl-field" type="email" id="dgl_email" name="dgl_email" required autocomplete="email" value="<?php echo esc_attr( (string) ( $data['email'] ?? '' ) ); ?>">
-				<p class="dgl-help"><?php esc_html_e( 'We send a link to your email address. Click it to confirm your account.', 'dgl-platform' ); ?></p>
+				<input class="dgl-field" type="email" id="dgl_email" name="dgl_email" required autocomplete="email"<?php echo $described( 'dgl_email', 'dgl_email_help' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built from esc_attr. ?> value="<?php echo esc_attr( (string) ( $data['email'] ?? '' ) ); ?>">
+				<p class="dgl-help" id="dgl_email_help"><?php esc_html_e( 'We send a link to your email address. Click it to confirm your account.', 'dgl-platform' ); ?></p>
 			</div>
 			<button class="dgl-button" type="submit"><?php esc_html_e( 'Send me the link', 'dgl-platform' ); ?></button>
 		</form>
@@ -132,7 +162,7 @@ $reasons_of = static function ( array $match ): string {
 			</p>
 
 			<?php if ( 'blocked' === $check && [] !== $matches ) : ?>
-				<div class="dgl-alert dgl-alert--warn dgl-join__blocked" role="alert">
+				<div class="dgl-alert dgl-alert--warn dgl-join__blocked" role="alert" tabindex="-1" data-dgl-focus>
 					<p>
 						<?php
 						printf(
@@ -160,7 +190,7 @@ $reasons_of = static function ( array $match ): string {
 				</div>
 			<?php endif; ?>
 
-			<fieldset class="dgl-field-row dgl-field-row--group dgl-intent">
+			<fieldset class="dgl-field-row dgl-field-row--group dgl-intent" id="dgl-intent" tabindex="-1"<?php echo 'dgl-intent' === $bad ? ' aria-describedby="dgl-form-error"' : ''; ?>>
 				<legend class="dgl-label"><?php esc_html_e( 'Which organisation are you part of?', 'dgl-platform' ); ?></legend>
 
 				<?php if ( 'match' === $stage && [] !== $orgs ) : ?>
@@ -220,7 +250,7 @@ $reasons_of = static function ( array $match ): string {
 				<div class="dgl-field-row">
 					<label class="dgl-label" for="dgl_claim_org"><?php esc_html_e( 'Organisation', 'dgl-platform' ); ?></label>
 					<div class="dgl-picker" data-dgl-picker>
-						<select class="dgl-field" id="dgl_claim_org" name="dgl_claim_org">
+						<select class="dgl-field" id="dgl_claim_org" name="dgl_claim_org"<?php echo $described( 'dgl_claim_org', 'dgl_claim_org_help' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built from esc_attr. ?>>
 							<option value=""><?php esc_html_e( 'Choose from the list', 'dgl-platform' ); ?></option>
 							<?php foreach ( $pickable as $org_id => $org ) : ?>
 								<option value="<?php echo esc_attr( (string) $org_id ); ?>" <?php selected( (string) $org_id, $v( 'claim_org' ) ); ?> <?php echo Meta::ORG_PENDING === $org['status'] ? 'data-pending="1"' : ''; ?>>
@@ -235,12 +265,12 @@ $reasons_of = static function ( array $match ): string {
 							<?php endforeach; ?>
 						</select>
 					</div>
-					<p class="dgl-help"><?php esc_html_e( 'Start typing the name. An organisation marked "awaiting verification" has registered but the team have not checked it yet.', 'dgl-platform' ); ?></p>
+					<p class="dgl-help" id="dgl_claim_org_help"><?php esc_html_e( 'Start typing the name. An organisation marked "awaiting verification" has registered but the team have not checked it yet.', 'dgl-platform' ); ?></p>
 				</div>
 				<div class="dgl-field-row">
 					<label class="dgl-label" for="dgl_claim_note"><?php esc_html_e( 'How are you connected to it?', 'dgl-platform' ); ?></label>
-					<textarea class="dgl-field dgl-field--area" id="dgl_claim_note" name="dgl_claim_note" rows="2" maxlength="<?php echo (int) JoinRules::NOTE_MAX; ?>"><?php echo esc_textarea( $v( 'claim_note' ) ); ?></textarea>
-					<p class="dgl-help"><?php esc_html_e( 'Optional. A job title, or a line about what you do there, helps the team check quickly.', 'dgl-platform' ); ?></p>
+					<textarea class="dgl-field dgl-field--area" id="dgl_claim_note" name="dgl_claim_note" aria-describedby="dgl_claim_note_help" rows="2" maxlength="<?php echo (int) JoinRules::NOTE_MAX; ?>"><?php echo esc_textarea( $v( 'claim_note' ) ); ?></textarea>
+					<p class="dgl-help" id="dgl_claim_note_help"><?php esc_html_e( 'Optional. A job title, or a line about what you do there, helps the team check quickly.', 'dgl-platform' ); ?></p>
 				</div>
 			</div>
 
@@ -249,7 +279,7 @@ $reasons_of = static function ( array $match ): string {
 				<p class="dgl-help"><?php esc_html_e( 'Only if it is not on the list. The DGL team check every new organisation before it can post; you can draft in the meantime.', 'dgl-platform' ); ?></p>
 
 				<?php if ( 'confirm' === $check && [] !== $matches ) : ?>
-					<div class="dgl-matches" role="status">
+					<div class="dgl-matches" role="status" tabindex="-1" data-dgl-focus>
 						<h3 class="dgl-matches__title"><?php esc_html_e( 'Is it one of these?', 'dgl-platform' ); ?></h3>
 						<p><?php esc_html_e( 'These organisations on the list look like the one you typed. If one of them is yours, join it instead and the DGL team will check you are part of it.', 'dgl-platform' ); ?></p>
 						<ul class="dgl-matches__list">
@@ -272,32 +302,32 @@ $reasons_of = static function ( array $match ): string {
 
 				<div class="dgl-field-row">
 					<label class="dgl-label" for="dgl_org_name"><?php esc_html_e( 'Organisation name', 'dgl-platform' ); ?> <span class="dgl-req" aria-hidden="true">*</span></label>
-					<input class="dgl-field" type="text" id="dgl_org_name" name="dgl_org_name" maxlength="120" value="<?php echo esc_attr( $v( 'org_name' ) ); ?>">
-					<p class="dgl-help"><?php esc_html_e( 'The full name, as it appears on your charity or company record.', 'dgl-platform' ); ?></p>
+					<input class="dgl-field" type="text" id="dgl_org_name" name="dgl_org_name" aria-required="true"<?php echo $described( 'dgl_org_name', 'dgl_org_name_help' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built from esc_attr. ?> maxlength="120" value="<?php echo esc_attr( $v( 'org_name' ) ); ?>">
+					<p class="dgl-help" id="dgl_org_name_help"><?php esc_html_e( 'The full name, as it appears on your charity or company record.', 'dgl-platform' ); ?></p>
 				</div>
 				<div class="dgl-field-row">
 					<label class="dgl-label" for="dgl_org_website"><?php esc_html_e( 'Website', 'dgl-platform' ); ?></label>
-					<input class="dgl-field" type="text" inputmode="url" autocomplete="url" spellcheck="false" placeholder="example.org.uk" id="dgl_org_website" name="dgl_org_website" value="<?php echo esc_attr( $v( 'org_website' ) ); ?>">
+					<input class="dgl-field" type="text" inputmode="url" autocomplete="url" spellcheck="false" placeholder="example.org.uk" id="dgl_org_website" name="dgl_org_website"<?php echo $invalid( 'dgl_org_website' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup. ?> value="<?php echo esc_attr( $v( 'org_website' ) ); ?>">
 				</div>
 				<div class="dgl-field-row">
 					<label class="dgl-label" for="dgl_org_postcode"><?php esc_html_e( 'Postcode', 'dgl-platform' ); ?></label>
-					<input class="dgl-field dgl-field--short" type="text" autocomplete="postal-code" id="dgl_org_postcode" name="dgl_org_postcode" maxlength="10" value="<?php echo esc_attr( $v( 'org_postcode' ) ); ?>">
-					<p class="dgl-help"><?php esc_html_e( 'Where you are based. It helps the team check you are not already on the list.', 'dgl-platform' ); ?></p>
+					<input class="dgl-field dgl-field--short" type="text" autocomplete="postal-code" id="dgl_org_postcode" name="dgl_org_postcode"<?php echo $described( 'dgl_org_postcode', 'dgl_org_postcode_help' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built from esc_attr. ?> maxlength="10" value="<?php echo esc_attr( $v( 'org_postcode' ) ); ?>">
+					<p class="dgl-help" id="dgl_org_postcode_help"><?php esc_html_e( 'Where you are based. It helps the team check you are not already on the list.', 'dgl-platform' ); ?></p>
 				</div>
 				<div class="dgl-field-row">
 					<label class="dgl-label" for="dgl_org_number"><?php esc_html_e( 'Charity or company number', 'dgl-platform' ); ?></label>
-					<input class="dgl-field" type="text" id="dgl_org_number" name="dgl_org_number" maxlength="40" value="<?php echo esc_attr( $v( 'org_number' ) ); ?>">
-					<p class="dgl-help"><?php esc_html_e( 'If you have one. It is the quickest way for the team to verify you.', 'dgl-platform' ); ?></p>
+					<input class="dgl-field" type="text" id="dgl_org_number" name="dgl_org_number" aria-describedby="dgl_org_number_help" maxlength="40" value="<?php echo esc_attr( $v( 'org_number' ) ); ?>">
+					<p class="dgl-help" id="dgl_org_number_help"><?php esc_html_e( 'If you have one. It is the quickest way for the team to verify you.', 'dgl-platform' ); ?></p>
 				</div>
 				<div class="dgl-field-row">
 					<label class="dgl-label" for="dgl_org_email"><?php esc_html_e( 'Public contact email', 'dgl-platform' ); ?> <span class="dgl-req" aria-hidden="true">*</span></label>
-					<input class="dgl-field" type="email" id="dgl_org_email" name="dgl_org_email" value="<?php echo esc_attr( '' !== $v( 'org_email' ) ? $v( 'org_email' ) : (string) ( $data['email'] ?? '' ) ); ?>">
-					<p class="dgl-help"><?php esc_html_e( 'Shown on your listings so people can get in touch.', 'dgl-platform' ); ?></p>
+					<input class="dgl-field" type="email" id="dgl_org_email" name="dgl_org_email" aria-required="true"<?php echo $described( 'dgl_org_email', 'dgl_org_email_help' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built from esc_attr. ?> value="<?php echo esc_attr( '' !== $v( 'org_email' ) ? $v( 'org_email' ) : (string) ( $data['email'] ?? '' ) ); ?>">
+					<p class="dgl-help" id="dgl_org_email_help"><?php esc_html_e( 'Shown on your listings so people can get in touch.', 'dgl-platform' ); ?></p>
 				</div>
 				<div class="dgl-field-row">
 					<label class="dgl-label" for="dgl_org_description"><?php esc_html_e( 'What you do', 'dgl-platform' ); ?></label>
-					<textarea class="dgl-field dgl-field--area" id="dgl_org_description" name="dgl_org_description" rows="3" maxlength="400"><?php echo esc_textarea( $v( 'org_description' ) ); ?></textarea>
-					<p class="dgl-help"><?php esc_html_e( 'Two or three sentences. Shown on your listings.', 'dgl-platform' ); ?></p>
+					<textarea class="dgl-field dgl-field--area" id="dgl_org_description" name="dgl_org_description" aria-describedby="dgl_org_description_help" rows="3" maxlength="400"><?php echo esc_textarea( $v( 'org_description' ) ); ?></textarea>
+					<p class="dgl-help" id="dgl_org_description_help"><?php esc_html_e( 'Two or three sentences. Shown on your listings.', 'dgl-platform' ); ?></p>
 				</div>
 			</div>
 
@@ -305,13 +335,13 @@ $reasons_of = static function ( array $match ): string {
 
 			<div class="dgl-field-row">
 				<label class="dgl-label" for="dgl_name"><?php esc_html_e( 'Your name', 'dgl-platform' ); ?> <span class="dgl-req" aria-hidden="true">*</span></label>
-				<input class="dgl-field" type="text" id="dgl_name" name="dgl_name" required autocomplete="name" value="<?php echo esc_attr( $v( 'name' ) ); ?>">
-				<p class="dgl-help"><?php esc_html_e( 'Shown to the review team and your colleagues. You do not sign in with this.', 'dgl-platform' ); ?></p>
+				<input class="dgl-field" type="text" id="dgl_name" name="dgl_name" required autocomplete="name" aria-describedby="dgl_name_help" value="<?php echo esc_attr( $v( 'name' ) ); ?>">
+				<p class="dgl-help" id="dgl_name_help"><?php esc_html_e( 'Shown to the review team and your colleagues. You do not sign in with this.', 'dgl-platform' ); ?></p>
 			</div>
 			<div class="dgl-field-row">
 				<label class="dgl-label" for="dgl_password"><?php esc_html_e( 'Choose a password', 'dgl-platform' ); ?> <span class="dgl-req" aria-hidden="true">*</span></label>
-				<input class="dgl-field" type="password" id="dgl_password" name="dgl_password" required minlength="<?php echo (int) InviteRules::PASSWORD_MIN; ?>" autocomplete="new-password">
-				<p class="dgl-help">
+				<input class="dgl-field" type="password" id="dgl_password" name="dgl_password"<?php echo $described( 'dgl_password', 'dgl_password_help' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built from esc_attr. ?> required minlength="<?php echo (int) InviteRules::PASSWORD_MIN; ?>" autocomplete="new-password">
+				<p class="dgl-help" id="dgl_password_help">
 					<?php
 					printf(
 						/* translators: %d: minimum length. */
@@ -319,8 +349,10 @@ $reasons_of = static function ( array $match ): string {
 						(int) InviteRules::PASSWORD_MIN
 					);
 
-					if ( '' !== $check ) {
-						echo ' ' . esc_html__( 'Re-type it to finish.', 'dgl-platform' );
+					// Passwords are never sent back to the page, so after any
+					// error both boxes are empty: say so.
+					if ( '' !== $check || '' !== $error ) {
+						echo ' ' . esc_html__( 'Type it again in both boxes to finish.', 'dgl-platform' );
 					}
 					?>
 				</p>
@@ -332,7 +364,7 @@ $reasons_of = static function ( array $match ): string {
 
 			<?php /* Opt in, never pre-ticked: a ticked box is the consent. */ ?>
 			<label class="dgl-check">
-				<input type="checkbox" name="dgl_digest_optin" value="1" <?php checked( '1', $v( 'digest_optin' ) ); ?>>
+				<input type="checkbox" id="dgl_digest_optin" name="dgl_digest_optin"<?php echo $invalid( 'dgl_digest_optin' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup. ?> value="1" <?php checked( '1', $v( 'digest_optin' ) ); ?>>
 				<span><?php esc_html_e( 'Tick here to get a weekly round-up of the news, events and training added to Doing Good Leeds. You can tailor what\'s included by category or stop it at any time from your dashboard or from the link in every email.', 'dgl-platform' ); ?></span>
 			</label>
 

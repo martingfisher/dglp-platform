@@ -92,17 +92,39 @@
 
 			var note = document.createElement( 'p' );
 			note.className = 'dgl-counter';
-			note.setAttribute( 'aria-live', 'polite' );
+			note.id = ( field.id || field.name ) + '_count';
+
+			/*
+			 * Not a live region: one that changes on every key press makes a
+			 * screen reader talk over the typing. The count is read with the
+			 * box instead, and only nearing the limit is announced.
+			 */
+			var warn = document.createElement( 'span' );
+			warn.className = 'dgl-visually-hidden';
+			warn.setAttribute( 'role', 'status' );
+			var warned = '';
+
+			if ( field.id ) {
+				var described = field.getAttribute( 'aria-describedby' );
+				field.setAttribute( 'aria-describedby', ( described ? described + ' ' : '' ) + note.id );
+			}
 
 			// End of the row, so the count sits below the guidance rather than
 			// pushing between the field and the sentence explaining it.
 			var row = field.closest( '.dgl-field-row' );
 			( row || field.parentNode ).appendChild( note );
+			( row || field.parentNode ).appendChild( warn );
 
 			function update() {
 				var left = max - field.value.length;
+				var level = left <= 0 ? 'none' : ( left < 25 ? 'low' : '' );
 				note.textContent = left + ' characters left';
 				note.classList.toggle( 'dgl-counter--low', left < 25 );
+
+				if ( level !== warned ) {
+					warned = level;
+					warn.textContent = '' === level ? '' : ( 'none' === level ? 'No characters left.' : left + ' characters left.' );
+				}
 			}
 
 			field.addEventListener( 'input', update );
@@ -620,6 +642,13 @@
 			var change = document.createElement( 'button' );
 			var shown = [];
 			var active = -1;
+			var status = document.createElement( 'span' );
+			var said = 0;
+
+			// How many matches there are, said once typing pauses: the list
+			// itself is not announced as it appears.
+			status.className = 'dgl-visually-hidden';
+			status.setAttribute( 'role', 'status' );
 
 			search.type = 'text';
 			search.className = 'dgl-field dgl-picker__search';
@@ -658,6 +687,24 @@
 			wrap.appendChild( search );
 			wrap.appendChild( list );
 			wrap.appendChild( chosen );
+			wrap.appendChild( status );
+
+			// An error about the organisation is about the search box now.
+			[ 'aria-invalid', 'aria-describedby' ].forEach( function ( name ) {
+				if ( select.hasAttribute( name ) ) {
+					search.setAttribute( name, select.getAttribute( name ) );
+				}
+			} );
+			Array.prototype.forEach.call( form.ownerDocument.querySelectorAll( 'a[href="#' + select.id + '"]' ), function ( link ) {
+				link.setAttribute( 'href', '#' + search.id );
+			} );
+
+			function announce( text ) {
+				clearTimeout( said );
+				said = setTimeout( function () {
+					status.textContent = text;
+				}, 400 );
+			}
 
 			function close() {
 				list.hidden = true;
@@ -681,14 +728,24 @@
 				} );
 			}
 
-			function choose( option ) {
+			/*
+			 * quiet: a choice restored when the page comes back from the
+			 * server. Focus stays where the page puts it (an error message, if
+			 * there is one), not on this button halfway down.
+			 */
+			function choose( option, quiet ) {
 				select.value = option.id;
 				select.dispatchEvent( new Event( 'change', { bubbles: true } ) );
 				chosenName.textContent = ( words.chosen || 'Chosen: %s.' ).replace( '%s', option.label );
+				// "Change" alone does not say what would change, or what is chosen.
+				change.setAttribute( 'aria-label', ( words.changeLabel || 'Change organisation. Chosen: %s' ).replace( '%s', option.label ) );
 				chosen.hidden = false;
 				search.hidden = true;
 				close();
-				change.focus();
+
+				if ( ! quiet ) {
+					change.focus();
+				}
 			}
 
 			function render() {
@@ -700,6 +757,7 @@
 
 				if ( ! terms.length ) {
 					close();
+					announce( '' );
 					return;
 				}
 
@@ -734,6 +792,12 @@
 				list.hidden = false;
 				search.setAttribute( 'aria-expanded', 'true' );
 				active = -1;
+
+				if ( ! shown.length ) {
+					announce( words.noResults || 'Nothing on the list matches that.' );
+				} else {
+					announce( ( 1 === shown.length ? ( words.oneResult || '1 match. Press Enter to choose it.' ) : ( words.results || '%d matches. Use the up and down arrows to choose.' ).replace( '%d', String( shown.length ) ) ) );
+				}
 			}
 
 			search.addEventListener( 'input', render );
@@ -791,8 +855,7 @@
 			if ( '' !== select.value ) {
 				options.some( function ( option ) {
 					if ( option.id === select.value ) {
-						choose( option );
-						search.blur();
+						choose( option, true );
 						return true;
 					}
 
@@ -1041,6 +1104,21 @@
 		confirmDestructive();
 		attachShortcut();
 		responsiveMenu();
+		focusMessage();
+	}
+
+	/*
+	 * A message the server sent back with the page (an error, or a question
+	 * that has to be answered before going on) takes focus, so a screen
+	 * reader reads it and the person starts from it. A role="alert" that is
+	 * already on the page when it loads is not reliably announced.
+	 */
+	function focusMessage() {
+		var message = document.querySelector( '[data-dgl-focus]' );
+
+		if ( message ) {
+			message.focus();
+		}
 	}
 
 	if ( 'loading' === document.readyState ) {

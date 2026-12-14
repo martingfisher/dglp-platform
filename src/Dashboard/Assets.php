@@ -74,6 +74,11 @@ final class Assets {
 					'noResults' => __( 'Nothing on the list matches that. If your organisation is not on the list, register it below.', 'dgl-platform' ),
 					'chosen'    => __( 'Chosen: %s.', 'dgl-platform' ),
 					'change'    => __( 'Change', 'dgl-platform' ),
+					/* translators: %s: organisation name. Starts with the button's visible word. */
+					'changeLabel' => __( 'Change organisation. Chosen: %s', 'dgl-platform' ),
+					'oneResult' => __( '1 match. Press Enter to choose it.', 'dgl-platform' ),
+					/* translators: %d: number of matches shown. */
+					'results'   => __( '%d matches. Use the up and down arrows to choose.', 'dgl-platform' ),
 					'checking'  => __( 'Checking the list…', 'dgl-platform' ),
 					'looksLike' => __( 'Is it one of these?', 'dgl-platform' ),
 					'looksLikeHelp' => __( 'These organisations on the list look like the one you are typing. If one of them is yours, choose it and the DGL team will check you are part of it.', 'dgl-platform' ),

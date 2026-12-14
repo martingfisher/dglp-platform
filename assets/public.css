@@ -2602,3 +2602,13 @@ html:not(.dgl-js) .dgl-dir__ddfind { display: none; }
 .dgl-pub__lede p:last-child { margin-bottom: 0; }
 
 .dgl-pub__lede .dgl-pub__callink { margin-left: 0; }
+
+/*
+ * Links in a story's text are underlined. Colour alone is not enough: the
+ * link pink and the body text are too close in lightness to tell apart
+ * without it (WCAG 1.4.1). Buttons styled as links keep their own look.
+ */
+.dgl-pub__body a:not([class*="button"]) {
+	text-decoration: underline;
+	text-underline-offset: 0.15em;
+}

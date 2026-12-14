@@ -2365,3 +2365,11 @@ body.dgl-body {
 	color: var(--dgl-text);
 	font-size: 0.95em;
 }
+
+/* Links inside a sentence are underlined, not told apart by colour alone (WCAG 1.4.1). */
+.dgl-signin__note a,
+.dgl-signin__foot a,
+.dgl-help a {
+	text-decoration: underline;
+	text-underline-offset: 0.15em;
+}
