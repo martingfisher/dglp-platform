@@ -77,3 +77,25 @@ $rm_dated = \DGL\Email\JoinCopy::reminder( 'https://example.test/join/new', true
 Harness::assert_true( str_starts_with( $rm_dated->paragraphs[0], 'On Monday 7 December you started joining' ), 'an older sign-up is told the day it started, not "yesterday"' );
 Harness::assert_true( str_starts_with( $rm_opened->paragraphs[0], 'Yesterday you started' ), 'the next-day one says yesterday' );
 Harness::assert_false( str_contains( strtolower( $rm_opened->subject . ' ' . implode( ' ', $rm_opened->paragraphs ) ), 'honest' ), 'no claims of honesty in the copy' );
+
+Harness::group( 'Training times: typed any reasonable way, stored as HH:MM' );
+
+use DGL\Schema\Validator as TimeValidator;
+
+Harness::assert_same( '09:30', TimeValidator::normalise_time( '9:30' ), '9:30 is 09:30' );
+Harness::assert_same( '09:30', TimeValidator::normalise_time( '9.30' ), 'and so is 9.30' );
+Harness::assert_same( '14:30', TimeValidator::normalise_time( '14:30:00' ), 'seconds from the browser are dropped' );
+Harness::assert_same( null, TimeValidator::normalise_time( '25:00' ), 'there is no 25 o\'clock' );
+Harness::assert_same( null, TimeValidator::normalise_time( 'morning' ), 'and a word is not a time' );
+
+$tt_fields = array_values( array_filter( \DGL\Schema\Types\Training::fields(), static fn( $f ): bool => in_array( $f->key, [ 'start_time', 'end_time' ], true ) ) );
+Harness::assert_same( 2, count( $tt_fields ), 'training has a start and an end time' );
+Harness::assert_false( $tt_fields[0]->required || $tt_fields[1]->required, 'both optional, so a course with no set time still goes up' );
+$tt = TimeValidator::validate( $tt_fields, [ 'start_date' => '2027-01-12', 'start_time' => '10:00', 'end_time' => '9:00' ] );
+Harness::assert_true( isset( $tt['errors']['end_time'] ), 'a one-day course cannot end before it starts' );
+$tt = TimeValidator::validate( $tt_fields, [ 'start_date' => '2027-01-12', 'end_date' => '2027-01-14', 'start_time' => '10:00', 'end_time' => '9:00' ] );
+Harness::assert_same( [], $tt['errors'], 'but a course over several days can finish earlier in the day' );
+$tt = TimeValidator::validate( $tt_fields, [ 'start_time' => '9.30', 'end_time' => '12:30' ] );
+Harness::assert_same( [ 'start_time' => '09:30', 'end_time' => '12:30' ], $tt['values'], 'and good times are stored as HH:MM' );
+$tt = TimeValidator::validate( $tt_fields, [ 'start_time' => 'ten' ] );
+Harness::assert_true( str_contains( (string) ( $tt['errors']['start_time'] ?? '' ), 'like 10:00' ), 'a bad time says what a good one looks like' );

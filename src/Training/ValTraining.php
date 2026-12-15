@@ -361,6 +361,33 @@ final class ValTraining {
 	}
 
 	/**
+	 * The start and end times from a session line such as
+	 * "Mon 16 Nov 2026, 9:30am – 12:30pm", as HH:MM. Empty strings for any
+	 * time the line does not give.
+	 *
+	 * @return array{start:string, end:string}
+	 */
+	public static function times_of( string $when ): array {
+		$found = [];
+
+		if ( preg_match_all( '/\b(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm)\b/i', $when, $all, PREG_SET_ORDER ) ) {
+			foreach ( $all as $m ) {
+				$hour = (int) $m[1];
+				$min  = (int) ( '' !== ( $m[2] ?? '' ) ? $m[2] : 0 );
+
+				if ( $hour < 1 || $hour > 12 || $min > 59 ) {
+					continue;
+				}
+
+				$hour    = ( 12 === $hour ? 0 : $hour ) + ( 'pm' === strtolower( $m[3] ) ? 12 : 0 );
+				$found[] = sprintf( '%02d:%02d', $hour, $min );
+			}
+		}
+
+		return [ 'start' => $found[0] ?? '', 'end' => $found[1] ?? '' ];
+	}
+
+	/**
 	 * The sessions still to come, soonest first. A session today counts.
 	 *
 	 * @param array<int, array{date:string}> $sessions
@@ -451,6 +478,8 @@ final class ValTraining {
 		return [
 			'dgl_start_date'  => $coming[0]['date'],
 			'dgl_end_date'    => '',
+			'dgl_start_time'  => self::times_of( (string) ( $coming[0]['when'] ?? '' ) )['start'],
+			'dgl_end_time'    => self::times_of( (string) ( $coming[0]['when'] ?? '' ) )['end'],
 			'dgl_delivery'    => self::delivery_of( $course['location'] ),
 			'dgl_location'    => 1 === preg_match( '/^\s*(online|zoom|teams|virtual|webinar)\s*$/i', $course['location'] ) ? '' : $course['location'],
 			'dgl_postcode'    => self::postcode_of( $course['location'] ),

@@ -223,6 +223,7 @@ final class FieldRenderer {
 		return match ( $type ) {
 			Field::DATE     => 'date',
 			Field::DATETIME => 'datetime-local',
+			Field::TIME     => 'time',
 			Field::EMAIL    => 'email',
 			Field::TEL      => 'tel',
 			Field::NUMBER,

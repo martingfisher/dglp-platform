@@ -171,6 +171,7 @@ final class View {
 				: esc_html( implode( ', ', array_map( static fn( $v ): string => (string) ( $field->options[ (string) $v ] ?? $v ), (array) $value ) ) ),
 			\DGL\Schema\Field::DATE     => '' === (string) $value ? $blank : esc_html( self::wall_date( (string) $value ) ),
 			\DGL\Schema\Field::DATETIME => '' === (string) $value ? $blank : esc_html( self::wall_date( (string) $value, true ) ),
+			\DGL\Schema\Field::TIME     => '' === (string) $value ? $blank : esc_html( (string) $value ),
 			\DGL\Schema\Field::MONEY    => '' === (string) $value
 				? $blank
 				: esc_html( '£' . number_format( (float) $value, 2 ) ),

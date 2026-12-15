@@ -833,7 +833,7 @@ final class Seo {
 	private static function training_parts( WP_Post $post, array $organiser ): array {
 		$provider = (string) Frontend::value( $post, 'provider' );
 		$by       = '' !== $provider ? [ '@type' => 'Organization', 'name' => self::plain( $provider ) ] : $organiser;
-		$start    = (string) Frontend::value( $post, 'start_date' );
+		$start    = Frontend::dated( $post, 'start' );
 		$delivery = (string) Frontend::value( $post, 'delivery' );
 		$offer    = self::offer( (string) Frontend::value( $post, 'cost' ), (string) Frontend::value( $post, 'cost_detail' ), Frontend::booking_url( $post ), (string) get_permalink( $post ) );
 
@@ -850,7 +850,7 @@ final class Seo {
 
 		$parts = [
 			'@type'               => 'EducationEvent',
-			'startDate'           => $start,
+			'startDate'           => str_contains( $start, ':' ) ? self::iso( $start ) : $start,
 			'organizer'           => $by,
 			'eventStatus'         => 'https://schema.org/EventScheduled',
 			'eventAttendanceMode' => match ( $delivery ) {
@@ -860,10 +860,10 @@ final class Seo {
 			},
 		];
 
-		$end = (string) Frontend::value( $post, 'end_date' );
+		$end = Frontend::dated( $post, 'end' );
 
 		if ( '' !== $end ) {
-			$parts['endDate'] = $end;
+			$parts['endDate'] = str_contains( $end, ':' ) ? self::iso( $end ) : $end;
 		}
 
 		if ( 'online' === $delivery ) {

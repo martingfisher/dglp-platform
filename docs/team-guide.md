@@ -129,6 +129,15 @@ address carries it (`/news/?org=123`), so it can be linked to.
 
 ## How long news stays up
 
+Training has an optional start and end time beside its dates (from 0.63.0).
+They show as one "Time" line in the Details card, on the listing cards and in
+the search results Google reads. A course with no set time is listed as a day,
+as before. Courses brought in from VAL's website get their times from VAL.
+
+A booking link is not printed in the Details card: the "Book or find out more"
+button under the card goes to it, which is clearer to read and to a screen
+reader than a long web address.
+
 Events and training come off the site on their dates. A news story has no
 date and stays on the site until its organisation archives it or you take it
 down from the review screen. Nothing comes off on its own. (Until 0.22.0 a

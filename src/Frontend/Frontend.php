@@ -566,7 +566,8 @@ final class Frontend {
 	public static function facts( WP_Post $post ): array {
 		$out = [];
 
-		$schedule = self::schedule( $post );
+		$schedule    = self::schedule( $post );
+		$booking_key = self::booking_key( $post );
 
 		$all_values = [];
 		foreach ( FieldRegistry::for_type( (string) $post->post_type ) as $f ) {
@@ -586,6 +587,30 @@ final class Frontend {
 
 			// A series says when in the schedule block above the card; its raw start and end would repeat it.
 			if ( null !== $schedule && in_array( $field->key, [ 'start_datetime', 'end_datetime' ], true ) ) {
+				continue;
+			}
+
+			// The booking link is the button under the card. Printed here as
+			// well it is a long, undescriptive address saying the same thing.
+			if ( '' !== $booking_key && $field->key === $booking_key ) {
+				continue;
+			}
+
+			// A course's start and end times read as one line.
+			if ( 'end_time' === $field->key ) {
+				continue;
+			}
+
+			if ( 'start_time' === $field->key ) {
+				$line = self::time_line( $post );
+
+				if ( '' !== $line ) {
+					$out[] = [
+						'key'   => 'time',
+						'label' => __( 'Time', 'dgl-platform' ),
+						'value' => esc_html( $line ),
+					];
+				}
 				continue;
 			}
 
@@ -691,7 +716,7 @@ final class Frontend {
 		$when = (string) self::value( $post, 'start_datetime' );
 
 		if ( '' === $when ) {
-			$when = (string) self::value( $post, 'start_date' );
+			$when = self::dated( $post, 'start' );
 		}
 
 		if ( '' === $when ) {
@@ -727,18 +752,70 @@ final class Frontend {
 	}
 
 	/**
-	 * The booking link, if the member gave one.
+	 * A course's start or end, with its time of day when one was given:
+	 * "2027-01-12" or "2027-01-12 10:00". Training keeps its date and time in
+	 * separate fields so a course with no set time still reads as a day.
+	 *
+	 * An end time with no end date is the same day as the start.
+	 *
+	 * @param string $which 'start' or 'end'.
 	 */
-	public static function booking_url( WP_Post $post ): string {
-		foreach ( [ 'booking_url', 'apply_url', 'link' ] as $key ) {
-			$url = (string) self::value( $post, $key );
+	public static function dated( WP_Post $post, string $which ): string {
+		$date = trim( (string) self::value( $post, $which . '_date' ) );
+		$time = \DGL\Schema\Validator::normalise_time( (string) self::value( $post, $which . '_time' ) );
 
-			if ( '' !== $url ) {
-				return $url;
+		if ( 'end' === $which && '' === $date && null !== $time ) {
+			$date = trim( (string) self::value( $post, 'start_date' ) );
+		}
+
+		if ( '' === $date ) {
+			return '';
+		}
+
+		return null === $time ? $date : $date . ' ' . $time;
+	}
+
+	/**
+	 * A course's times as one line: "10:00 to 12:30", or "10:00" alone.
+	 */
+	public static function time_line( WP_Post $post ): string {
+		$start = \DGL\Schema\Validator::normalise_time( (string) self::value( $post, 'start_time' ) );
+		$end   = \DGL\Schema\Validator::normalise_time( (string) self::value( $post, 'end_time' ) );
+
+		if ( null === $start ) {
+			return null === $end
+				? ''
+				/* translators: %s: a time like 12:30. */
+				: sprintf( __( 'Finishes %s', 'dgl-platform' ), $end );
+		}
+
+		return null === $end
+			? $start
+			/* translators: 1: start time, 2: end time. */
+			: sprintf( __( '%1$s to %2$s', 'dgl-platform' ), $start, $end );
+	}
+
+	/**
+	 * Which field the booking link came from, so the facts card can leave
+	 * it out: the button below the card is the way to it.
+	 */
+	public static function booking_key( WP_Post $post ): string {
+		foreach ( [ 'booking_url', 'apply_url', 'link' ] as $key ) {
+			if ( '' !== (string) self::value( $post, $key ) ) {
+				return $key;
 			}
 		}
 
 		return '';
+	}
+
+	/**
+	 * The booking link, if the member gave one.
+	 */
+	public static function booking_url( WP_Post $post ): string {
+		$key = self::booking_key( $post );
+
+		return '' === $key ? '' : (string) self::value( $post, $key );
 	}
 
 	/**

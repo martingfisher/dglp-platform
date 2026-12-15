@@ -46,6 +46,19 @@ final class Training implements TypeDefinition {
 				help: __( 'Leave blank for a one-day course.', 'dgl-platform' ),
 			),
 			new Field(
+				key: 'start_time',
+				label: __( 'Start time', 'dgl-platform' ),
+				type: Field::TIME,
+				help: __( 'When it starts on the day, for example 10:00. Leave blank if there is no set time.', 'dgl-platform' ),
+				in_digest: true,
+			),
+			new Field(
+				key: 'end_time',
+				label: __( 'End time', 'dgl-platform' ),
+				type: Field::TIME,
+				help: __( 'When it finishes, for example 12:30.', 'dgl-platform' ),
+			),
+			new Field(
 				key: 'delivery',
 				label: __( 'How is it delivered?', 'dgl-platform' ),
 				type: Field::SELECT,
