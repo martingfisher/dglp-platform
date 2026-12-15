@@ -2257,6 +2257,9 @@ html:not(.dgl-js) .dgl-dir__ddfind { display: none; }
 
 .dgl-jobs__actions a:focus-visible { outline: 3px solid var(--dgl-focus); outline-offset: 2px; }
 
+/* Blocksy underlines every link in page content with a five-class selector; these are buttons. */
+.dgl-jobs__actions .dgl-home__button { text-decoration: none !important; }
+
 @media (max-width: 640px) {
 	.dgl-jobs__credit { grid-template-columns: minmax(0, 1fr); padding: 20px; }
 	.dgl-jobs__credit-logo { width: 140px; }
