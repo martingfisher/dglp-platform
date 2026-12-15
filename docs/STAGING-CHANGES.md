@@ -2312,3 +2312,27 @@ passed to Liam Pedley Design.
   account, separate from a Doing Good Leeds sign-in, with a link to sign in to
   VAL first (`ValTraining::books_on_val()`, `ValTraining::SIGN_IN_URL`). Other
   organisations' items keep "Book or find out more" and the old note.
+
+## 15 December: VAL credit on the jobs page (0.64.0), on staging for sign-off
+
+Lynette Green (VAL, 10 December) asked for VAL to get clearer credit for the
+jobs service on DGL. Martin's reply (15 December, after talking it through with
+Andrina Dawson) proposed the items below and keeping the feed. VAL's team asked
+for it on a staging copy first, to sign off before it goes live.
+
+- **Credit panel** on the jobs page (`[dgl_val_jobs ... credit="yes" logo="<id>"]`):
+  "Jobs from Voluntary Action Leeds" with VAL's logo (media item 7310), a line
+  saying VAL runs the board, and two buttons, "Browse all jobs on VAL" and
+  "Advertise a job with VAL". The same two buttons follow the list.
+- **"Advertise a job with VAL"** goes where VAL's own "Submit A Job" button
+  goes: `https://val.org.uk/account/?tab=job_dashboard` (`ValJobs::ADVERTISE_URL`).
+- **Campaign tags** on every link to VAL from any jobs block (listings, buttons,
+  the All link, the credit line): `utm_source=doinggoodleeds&utm_medium=referral&utm_campaign=dgl-jobs`
+  plus `utm_content` naming the placement (`listing`, `browse-top`,
+  `browse-bottom`, `advertise-top`, `advertise-bottom`, `all-link`,
+  `credit-line`). `ValJobs::tracked()`; only VAL's own https links are tagged.
+- Without `credit="yes"` (the home page) the block looks as before; only its
+  links gain the tags.
+- Staging: `dgl-val-jobs-stg.wsite.dev` (Wordify staging of the live site,
+  created 15 December). Production unchanged until VAL signs off and Martin
+  says go.

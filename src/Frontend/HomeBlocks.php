@@ -31,6 +31,7 @@ defined( 'ABSPATH' ) || exit;
  *   [dgl_val_jobs layout="carousel" count="12"]
  *   [dgl_val_jobs layout="feed" count="6"]
  *   [dgl_val_jobs layout="feed" count="100"]   (the jobs page: every vacancy)
+ *   [dgl_val_jobs layout="feed" count="100" credit="yes" logo="7310"]   (with VAL's credit panel and logo)
  *   [dgl_feed type="news" topic="children-and-young-people"]   (see Feed)
  *   [dgl_padlet]   (the health and wellbeing board; group="mental" for one group)
  *
@@ -231,6 +232,9 @@ final class HomeBlocks {
 				'link'    => 'yes',
 			]
 		);
+		$lower  = array_change_key_case( $atts, CASE_LOWER );
+		$credit = in_array( strtolower( trim( (string) ( $lower['credit'] ?? '' ) ) ), [ 'yes', 'true', '1', 'on' ], true );
+		$logo   = $credit ? self::credit_logo( (int) ( $lower['logo'] ?? 0 ) ) : '';
 		// The jobs page lists every vacancy, so this block is not held to
 		// the home page's cap: as many as VAL lists, up to what is kept.
 		$asked_count = array_change_key_case( $atts, CASE_LOWER )['count'] ?? null;
@@ -246,10 +250,36 @@ final class HomeBlocks {
 				'jobs'      => array_slice( \DGL\Jobs\ValJobs::jobs(), 0, $count ),
 				'layout'    => $layout,
 				'heading'   => $a['heading'],
-				'all_url'   => $a['link'] ? \DGL\Jobs\ValJobs::JOBS_URL : '',
+				// The credit panel carries its own Browse button, so the small All link would only repeat it.
+				'all_url'   => $a['link'] && ! $credit ? \DGL\Jobs\ValJobs::tracked( \DGL\Jobs\ValJobs::JOBS_URL, 'all-link' ) : '',
 				'all_label' => __( 'All jobs on the VAL website', 'dgl-platform' ),
 				'fetched'   => \DGL\Jobs\ValJobs::fetched(),
 				'id'        => $id . '-' . $layout,
+				'credit'    => $credit,
+				'logo'      => $logo,
+			]
+		);
+	}
+
+	/**
+	 * VAL's logo for the credit panel, from this site's media library, or ''
+	 * when the id is not an image here. Decorative: the panel's heading
+	 * already names Voluntary Action Leeds.
+	 */
+	private static function credit_logo( int $attachment_id ): string {
+		if ( $attachment_id <= 0 || ! wp_attachment_is_image( $attachment_id ) ) {
+			return '';
+		}
+
+		return (string) wp_get_attachment_image(
+			$attachment_id,
+			'medium',
+			false,
+			[
+				'class'    => 'dgl-jobs__credit-logo',
+				'alt'      => '',
+				'loading'  => 'eager',
+				'decoding' => 'async',
 			]
 		);
 	}

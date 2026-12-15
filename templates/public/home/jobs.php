@@ -12,9 +12,16 @@
  * printed hidden and shown by assets/jobs-carousel.js, so without the
  * script nothing is offered that does not work. It never moves by itself.
  *
+ * With `credit="yes"` (the jobs page) a panel above the list says the
+ * jobs come from Voluntary Action Leeds, with their logo, a "Browse all
+ * jobs on VAL" button and an "Advertise a job with VAL" button; the same
+ * two buttons follow the list. Every link to VAL carries campaign tags
+ * (ValJobs::tracked) so VAL can count what this site sends them.
+ *
  * Expects `$data['jobs']` (rows from ValJobs), `$data['layout']`
  * ('carousel' or 'feed'), `$data['heading']`, `$data['all_url']`,
- * `$data['all_label']`, `$data['fetched']` and `$data['id']`.
+ * `$data['all_label']`, `$data['fetched']`, `$data['id']`, and
+ * optionally `$data['credit']` (bool) and `$data['logo']` (image HTML).
  *
  * @var array<string,mixed> $data
  * @package DGL
@@ -35,6 +42,14 @@ $fetched   = (int) ( $data['fetched'] ?? 0 );
 $id        = (string) ( $data['id'] ?? 'dgl-jobs-' . wp_unique_id() );
 $carousel  = 'carousel' === $layout && [] !== $jobs;
 $new_tab   = '<span class="dgl-home__srlabel"> ' . esc_html__( '(opens in a new tab)', 'dgl-platform' ) . '</span>';
+$credit    = ! empty( $data['credit'] );
+$logo      = (string) ( $data['logo'] ?? '' );
+$actions   = static function ( string $where ) use ( $new_tab ): string {
+	return '<div class="dgl-jobs__actions">'
+		. '<a class="dgl-home__button dgl-jobs__button" href="' . esc_url( ValJobs::tracked( ValJobs::JOBS_URL, 'browse-' . $where ) ) . '" target="_blank" rel="noopener">' . esc_html__( 'Browse all jobs on VAL', 'dgl-platform' ) . $new_tab . '</a>'
+		. '<a class="dgl-home__button dgl-home__button--quiet" href="' . esc_url( ValJobs::tracked( ValJobs::ADVERTISE_URL, 'advertise-' . $where ) ) . '" target="_blank" rel="noopener">' . esc_html__( 'Advertise a job with VAL', 'dgl-platform' ) . $new_tab . '</a>'
+		. '</div>';
+};
 $labelled  = '' !== $heading ? ' aria-labelledby="' . esc_attr( $id ) . '-h"' : ' aria-label="' . esc_attr__( 'Jobs from Voluntary Action Leeds', 'dgl-platform' ) . '"';
 ?>
 <section class="dgl-home__section dgl-jobs-block dgl-jobs-block--<?php echo esc_attr( $layout ); ?>" id="<?php echo esc_attr( $id ); ?>"<?php echo $labelled; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped above. ?><?php echo $carousel ? ' aria-roledescription="' . esc_attr__( 'carousel', 'dgl-platform' ) . '"' : ''; ?>>
@@ -46,6 +61,19 @@ $labelled  = '' !== $heading ? ' aria-labelledby="' . esc_attr( $id ) . '-h"' : 
 			<?php if ( '' !== $all_url && '' !== $all_label ) : ?>
 				<a class="dgl-home__all" href="<?php echo esc_url( $all_url ); ?>" target="_blank" rel="noopener"><?php echo esc_html( $all_label ); ?><?php echo $new_tab; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped above. ?></a>
 			<?php endif; ?>
+		</div>
+	<?php endif; ?>
+	<?php if ( $credit ) : ?>
+		<div class="dgl-jobs__credit">
+			<?php if ( '' !== $logo ) : ?>
+				<?php echo $logo; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- wp_get_attachment_image output. ?>
+			<?php endif; ?>
+			<div class="dgl-jobs__credit-text">
+				<?php $credit_tag = '' === $heading ? 'h2' : 'p'; ?>
+				<<?php echo $credit_tag; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- one of two literals. ?> class="dgl-jobs__credit-title"><?php esc_html_e( 'Jobs from Voluntary Action Leeds', 'dgl-platform' ); ?></<?php echo $credit_tag; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- one of two literals. ?>>
+				<p class="dgl-jobs__credit-lede"><?php esc_html_e( 'Voluntary Action Leeds runs the jobs board for charities, community groups and social enterprises in Leeds. Each vacancy opens on the VAL website, where you can browse every role or advertise your own.', 'dgl-platform' ); ?></p>
+			</div>
+			<?php echo $actions( 'top' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in the closure. ?>
 		</div>
 	<?php endif; ?>
 	<?php if ( [] === $jobs ) : ?>
@@ -72,7 +100,7 @@ $labelled  = '' !== $heading ? ' aria-labelledby="' . esc_attr( $id ) . '-h"' : 
 								<?php endif; ?>
 							</span>
 							<div class="dgl-jobs__body">
-								<h3 class="dgl-jobs__title"><a href="<?php echo esc_url( (string) ( $job['url'] ?? '' ) ); ?>" target="_blank" rel="noopener"><?php echo esc_html( $title ); ?><?php echo $new_tab; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped above. ?></a></h3>
+								<h3 class="dgl-jobs__title"><a href="<?php echo esc_url( ValJobs::tracked( (string) ( $job['url'] ?? '' ), 'listing' ) ); ?>" target="_blank" rel="noopener"><?php echo esc_html( $title ); ?><?php echo $new_tab; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped above. ?></a></h3>
 								<?php if ( '' !== $company ) : ?>
 									<p class="dgl-jobs__company"><?php echo esc_html( $company ); ?></p>
 								<?php endif; ?>
@@ -102,13 +130,16 @@ $labelled  = '' !== $heading ? ' aria-labelledby="' . esc_attr( $id ) . '-h"' : 
 			<?php endif; ?>
 		</div>
 	<?php endif; ?>
+	<?php if ( $credit ) : ?>
+		<?php echo $actions( 'bottom' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in the closure. ?>
+	<?php endif; ?>
 	<p class="dgl-jobs__source">
 		<?php
 		echo wp_kses(
 			sprintf(
 				/* translators: %s: "Voluntary Action Leeds", linked to their jobs page. */
 				__( 'Jobs listed by %s. Each one opens the full advert on their website in a new tab.', 'dgl-platform' ),
-				'<a href="' . esc_url( ValJobs::JOBS_URL ) . '" target="_blank" rel="noopener">' . esc_html__( 'Voluntary Action Leeds', 'dgl-platform' ) . $new_tab . '</a>'
+				'<a href="' . esc_url( ValJobs::tracked( ValJobs::JOBS_URL, 'credit-line' ) ) . '" target="_blank" rel="noopener">' . esc_html__( 'Voluntary Action Leeds', 'dgl-platform' ) . $new_tab . '</a>'
 			),
 			[
 				'a'    => [ 'href' => true, 'target' => true, 'rel' => true ],

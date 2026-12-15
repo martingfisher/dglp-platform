@@ -2220,6 +2220,50 @@ html:not(.dgl-js) .dgl-dir__ddfind { display: none; }
 
 .dgl-jobs { margin: 0; padding: 0; list-style: none; }
 
+/*
+ * The credit panel on the jobs page: VAL's logo, who runs the board, and
+ * the two ways into it. An even border all round and a pale fill, no side
+ * rule (DESIGN.md: no curved accent bars).
+ */
+.dgl-jobs__credit {
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr);
+	align-items: center;
+	gap: var(--dgl-gap) 24px;
+	margin: 0 0 24px;
+	padding: 24px;
+	border: 1px solid var(--dgl-border);
+	border-radius: var(--dgl-radius-card);
+	background: var(--dgl-surface);
+}
+
+.dgl-jobs__credit-logo { display: block; width: 168px; max-width: 100%; height: auto; }
+
+.dgl-jobs__credit-title { margin: 0 0 6px; font-size: 1.5em; font-weight: var(--dgl-weight-heading); line-height: 1.25; color: var(--dgl-navy); }
+
+.dgl-jobs__credit-lede { margin: 0; line-height: 1.5; color: var(--dgl-text); }
+
+.dgl-jobs__credit .dgl-jobs__actions { grid-column: 1 / -1; margin: 0; }
+
+.dgl-jobs__actions { display: flex; flex-wrap: wrap; gap: 12px; margin: 24px 0 0; }
+
+.dgl-pub .dgl-jobs__button,
+.dgl-home-block .dgl-jobs__button { border: 2px solid var(--dgl-navy); background: var(--dgl-navy); color: var(--dgl-white); }
+
+.dgl-pub .dgl-jobs__button:hover,
+.dgl-pub .dgl-jobs__button:focus,
+.dgl-home-block .dgl-jobs__button:hover,
+.dgl-home-block .dgl-jobs__button:focus { background: var(--dgl-ink, #0f1733); border-color: var(--dgl-ink, #0f1733); color: var(--dgl-white); }
+
+.dgl-jobs__actions a:focus-visible { outline: 3px solid var(--dgl-focus); outline-offset: 2px; }
+
+@media (max-width: 640px) {
+	.dgl-jobs__credit { grid-template-columns: minmax(0, 1fr); padding: 20px; }
+	.dgl-jobs__credit-logo { width: 140px; }
+	.dgl-jobs__credit-title { font-size: 1.3em; }
+	.dgl-jobs__actions .dgl-home__button { flex: 1 1 100%; }
+}
+
 .dgl-jobs--feed { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: var(--dgl-gap); }
 
 .dgl-jobs__item { display: flex; margin: 0; }
