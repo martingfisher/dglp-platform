@@ -29,6 +29,8 @@ final readonly class Field {
 	public const RICHTEXT = 'richtext';
 	public const DATE     = 'date';
 	public const DATETIME = 'datetime';
+	/** A time of day, stored as HH:MM. */
+	public const TIME     = 'time';
 	public const URL      = 'url';
 	public const EMAIL    = 'email';
 	public const TEL      = 'tel';
@@ -145,6 +147,7 @@ final readonly class Field {
 			self::RICHTEXT,
 			self::DATE,
 			self::DATETIME,
+			self::TIME,
 			self::URL,
 			self::EMAIL,
 			self::TEL,

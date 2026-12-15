@@ -236,7 +236,7 @@ final class Cards {
 		}
 
 		foreach ( [ 'start_datetime', 'start_date', 'deadline' ] as $key ) {
-			$raw = (string) Frontend::value( $post, $key );
+			$raw = 'start_date' === $key ? Frontend::dated( $post, 'start' ) : (string) Frontend::value( $post, $key );
 
 			if ( '' !== $raw ) {
 				return View::wall_date( $raw, str_contains( $raw, ':' ) );
@@ -259,7 +259,8 @@ final class Cards {
 		}
 
 		foreach ( [ 'start_datetime' => 'end_datetime', 'start_date' => 'end_date' ] as $start_key => $end_key ) {
-			$raw = trim( (string) Frontend::value( $post, $start_key ) );
+			$course = 'start_date' === $start_key;
+			$raw    = $course ? Frontend::dated( $post, 'start' ) : trim( (string) Frontend::value( $post, $start_key ) );
 
 			if ( '' === $raw ) {
 				continue;
@@ -268,7 +269,7 @@ final class Cards {
 			try {
 				$tz    = wp_timezone();
 				$start = new \DateTimeImmutable( $raw, $tz );
-				$end_s = trim( (string) Frontend::value( $post, $end_key ) );
+				$end_s = $course ? Frontend::dated( $post, 'end' ) : trim( (string) Frontend::value( $post, $end_key ) );
 				$end   = '' === $end_s ? null : new \DateTimeImmutable( $end_s, $tz );
 				$now   = new \DateTimeImmutable( 'now', $tz );
 			} catch ( \Exception ) {
@@ -324,7 +325,7 @@ final class Cards {
 
 		if ( null === $ts ) {
 			foreach ( [ 'start_datetime', 'start_date' ] as $key ) {
-				$raw = trim( (string) Frontend::value( $post, $key ) );
+				$raw = 'start_date' === $key ? Frontend::dated( $post, 'start' ) : trim( (string) Frontend::value( $post, $key ) );
 
 				if ( '' !== $raw ) {
 					try {

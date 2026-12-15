@@ -2211,7 +2211,7 @@ $keys     = array_column( $facts, 'key' );
 
 $ok( in_array( 'venue_name', $keys, true ), 'the venue is published' );
 $ok( in_array( 'start_datetime', $keys, true ), 'so is the date' );
-$ok( in_array( 'booking_url', $keys, true ), 'and the booking link' );
+$ok( ! in_array( 'booking_url', $keys, true ), 'the booking link is not printed as an address: the button below the card is the way to it' );
 
 /*
  * Capacity is a planning note a member records so DGLP know the scale of the
@@ -2236,6 +2236,31 @@ $ok(
 $ok( 'https://example.test/book' === \DGL\Frontend\Frontend::booking_url( $pub_post ), 'the booking link is found' );
 $ok( str_contains( \DGL\Frontend\Frontend::meta_line( $pub_post ), 'Armley Library' ), 'the listing line names the venue' );
 $ok( str_contains( \DGL\Frontend\Frontend::meta_line( $pub_post ), '2026' ), 'and when it is' );
+
+$group( 'Training: a time of day beside the dates' );
+
+$tr_item = $make_item( $org_a, $alice, Statuses::LIVE );
+set_post_type( $tr_item, PostTypes::TRAINING );
+foreach ( [ 'provider' => 'The VCS Alliance', 'start_date' => '2027-01-12', 'start_time' => '10:00', 'end_time' => '12:30', 'delivery' => 'online', 'cost' => 'free', 'who_for' => 'VCSE organisations.', 'booking_url' => 'https://example.test/eventbrite/a-very-long-address-1234567890' ] as $k => $v ) {
+	update_post_meta( $tr_item, \DGL\Schema\FieldRegistry::find( PostTypes::TRAINING, $k )->meta_key(), $v );
+}
+$tr_post  = get_post( $tr_item );
+$tr_facts = array_column( \DGL\Frontend\Frontend::facts( $tr_post ), 'value', 'label' );
+$ok( '10:00 to 12:30' === ( $tr_facts['Time'] ?? '' ), 'the details card has one Time line: ' . ( $tr_facts['Time'] ?? '(none)' ) );
+$ok( ! isset( $tr_facts['Start time'] ) && ! isset( $tr_facts['End time'] ) && ! isset( $tr_facts['Booking link'] ), 'not the two time fields separately, and not the booking address' );
+$ok( 'https://example.test/eventbrite/a-very-long-address-1234567890' === \DGL\Frontend\Frontend::booking_url( $tr_post ), 'the booking button still has its link' );
+$ok( '2027-01-12 10:00' === \DGL\Frontend\Frontend::dated( $tr_post, 'start' ) && '2027-01-12 12:30' === \DGL\Frontend\Frontend::dated( $tr_post, 'end' ), 'a one-day course ends the same day at its end time' );
+$tr_parts = \DGL\Frontend\Cards::date_parts( $tr_post );
+$ok( null !== $tr_parts && '10:00' === $tr_parts['time'], 'the card leaf shows the start time: ' . ( $tr_parts['time'] ?? '' ) );
+$tr_span = \DGL\Frontend\Cards::span( $tr_post );
+$ok( null !== $tr_span && str_contains( $tr_span['line'], '10:00 to 12:30' ), 'and the date line gives both: ' . ( $tr_span['line'] ?? '' ) );
+$ok( str_contains( \DGL\Frontend\Frontend::meta_line( $tr_post ), '10:00' ), 'so does the listing line' );
+delete_post_meta( $tr_item, 'dgl_start_time' );
+delete_post_meta( $tr_item, 'dgl_end_time' );
+$tr_post = get_post( $tr_item );
+$ok( '2027-01-12' === \DGL\Frontend\Frontend::dated( $tr_post, 'start' ) && '' === \DGL\Frontend\Frontend::dated( $tr_post, 'end' ), 'with no times it is a day, as before' );
+$ok( ! in_array( 'Time', array_column( \DGL\Frontend\Frontend::facts( $tr_post ), 'label' ), true ), 'and the card has no Time line' );
+wp_delete_post( $tr_item, true );
 
 $group( 'Public pages: switched-off types have none' );
 

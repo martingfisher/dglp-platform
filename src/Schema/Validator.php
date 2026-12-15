@@ -182,6 +182,7 @@ final class Validator {
 			Field::URL      => self::check_url( $field, $value ),
 			Field::DATE     => self::check_date( $field, $value, 'Y-m-d' ),
 			Field::DATETIME => self::check_datetime( $field, $value ),
+			Field::TIME     => self::check_time( $field, $value, $input ),
 			Field::POSTCODE => self::check_postcode( $field, $value ),
 			Field::NUMBER   => self::check_number( $field, $value ),
 			Field::MONEY    => self::check_money( $field, $value ),
@@ -276,6 +277,52 @@ final class Validator {
 		}
 
 		return [ $date->format( 'Y-m-d' ), null ];
+	}
+
+	/**
+	 * A time of day, as the browser's time box sends it (14:30, perhaps with
+	 * seconds) or as a person types it (9:30, 9.30). Stored as HH:MM.
+	 *
+	 * An end time on the same day as its start has to come after it. A course
+	 * that runs over several days can finish earlier in the day than it began.
+	 *
+	 * @param array<string, mixed> $input
+	 * @return array{0: mixed, 1: string|null}
+	 */
+	private static function check_time( Field $field, string $value, array $input = [] ): array {
+		$time = self::normalise_time( $value );
+
+		if ( null === $time ) {
+			/* translators: %s: field label. */
+			return [ null, sprintf( __( '%s needs to be a time, like 10:00 or 14:30.', 'dgl-platform' ), $field->label ) ];
+		}
+
+		if ( 'end_time' === $field->key ) {
+			$start = self::normalise_time( is_scalar( $input['start_time'] ?? null ) ? (string) $input['start_time'] : '' );
+			$from  = is_scalar( $input['start_date'] ?? null ) ? trim( (string) $input['start_date'] ) : '';
+			$to    = is_scalar( $input['end_date'] ?? null ) ? trim( (string) $input['end_date'] ) : '';
+
+			if ( null !== $start && ( '' === $to || $to === $from ) && $time <= $start ) {
+				/* translators: %s: field label. */
+				return [ null, sprintf( __( '%s has to be after the start time.', 'dgl-platform' ), $field->label ) ];
+			}
+		}
+
+		return [ $time, null ];
+	}
+
+	/**
+	 * HH:MM from "14:30", "14:30:00", "9:30" or "9.30"; null for anything else.
+	 */
+	public static function normalise_time( string $value ): ?string {
+		if ( 1 !== preg_match( '/^\s*(\d{1,2})[:.](\d{2})(?::\d{2})?\s*$/', $value, $m ) ) {
+			return null;
+		}
+
+		$hour   = (int) $m[1];
+		$minute = (int) $m[2];
+
+		return $hour <= 23 && $minute <= 59 ? sprintf( '%02d:%02d', $hour, $minute ) : null;
 	}
 
 	/**

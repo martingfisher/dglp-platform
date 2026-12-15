@@ -288,6 +288,7 @@ final class MetaBoxes {
 				$types = [
 					Field::DATE     => 'date',
 					Field::DATETIME => 'datetime-local',
+					Field::TIME     => 'time',
 					Field::EMAIL    => 'email',
 					Field::TEL      => 'tel',
 					Field::NUMBER   => 'number',

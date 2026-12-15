@@ -128,6 +128,11 @@ Harness::assert_same( '£100.00', $fields['dgl_cost_detail'], 'with its figure' 
 Harness::assert_same( 'in_person', $fields['dgl_delivery'], 'the delivery follows the venue' );
 Harness::assert_same( 'LS10 2QW', $fields['dgl_postcode'], 'the postcode follows the venue' );
 Harness::assert_same( 'https://val.org.uk/training/food-safety-and-hygiene-level-2/', $fields['dgl_booking_url'], 'booking goes to VAL\'s page, which lists every date' );
+Harness::assert_true( 1 === preg_match( '/^\d{2}:\d{2}$/', $fields['dgl_start_time'] ), 'the next session\'s start time comes too: ' . $fields['dgl_start_time'] );
+Harness::assert_same( [ 'start' => '09:30', 'end' => '12:30' ], ValTraining::times_of( 'Mon 16 Nov 2026, 9:30am – 12:30pm' ), 'a session line gives its start and end times' );
+Harness::assert_same( [ 'start' => '12:00', 'end' => '13:00' ], ValTraining::times_of( 'Tue 17 Nov 2026, 12:00pm – 1:00pm' ), 'noon is 12:00 and 1pm is 13:00' );
+Harness::assert_same( [ 'start' => '00:00', 'end' => '' ], ValTraining::times_of( 'Fri 4 Dec 2026, 12am' ), 'midnight is 00:00' );
+Harness::assert_same( [ 'start' => '', 'end' => '' ], ValTraining::times_of( 'Wed 31 Mar 2027' ), 'a line with no time gives none' );
 Harness::assert_same( '2027-03-31', ValTraining::schedule_fields( $courses[2], '2026-11-24' )['dgl_start_date'], 'once the first session has gone, the next one takes over' );
 Harness::assert_true( null === ValTraining::schedule_fields( $courses[2], '2027-04-01' ), 'a course with nothing to come has no fields' );
 Harness::assert_same( '', ValTraining::schedule_fields( $courses[1], '2026-11-13' )['dgl_location'], 'a webinar has no location' );
