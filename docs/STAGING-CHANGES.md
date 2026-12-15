@@ -2313,7 +2313,7 @@ passed to Liam Pedley Design.
   VAL first (`ValTraining::books_on_val()`, `ValTraining::SIGN_IN_URL`). Other
   organisations' items keep "Book or find out more" and the old note.
 
-## 15 December: VAL credit on the jobs page (0.64.0), on staging for sign-off
+## 15 December: VAL credit on the jobs page (0.64.0, 0.64.1), on staging for sign-off
 
 Lynette Green (VAL, 10 December) asked for VAL to get clearer credit for the
 jobs service on DGL. Martin's reply (15 December, after talking it through with
@@ -2336,3 +2336,4 @@ for it on a staging copy first, to sign off before it goes live.
 - Staging: `dgl-val-jobs-stg.wsite.dev` (Wordify staging of the live site,
   created 15 December). Production unchanged until VAL signs off and Martin
   says go.
+- **0.64.1:** the two buttons lost Blocksy's link underline (its content-link rule outranks the plugin's button rule).
