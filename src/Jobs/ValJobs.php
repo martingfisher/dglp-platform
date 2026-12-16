@@ -53,6 +53,20 @@ final class ValJobs {
 	public const LISTINGS_URL = 'https://val.org.uk/jm-ajax/get_listings/?per_page=100';
 	public const JOBS_URL     = 'https://val.org.uk/jobs/';
 
+	/** Where an employer starts a new advert: VAL's own "Submit A Job" button. */
+	public const ADVERTISE_URL = 'https://val.org.uk/account/?tab=job_dashboard';
+
+	/**
+	 * The campaign tags every link to VAL carries, so VAL's own analytics
+	 * can count the visitors this site sends and where they land. The
+	 * placement goes in utm_content (listing, browse-top, advertise, ...).
+	 */
+	public const UTM = [
+		'utm_source'   => 'doinggoodleeds',
+		'utm_medium'   => 'referral',
+		'utm_campaign' => 'dgl-jobs',
+	];
+
 	/** The only hosts a job's link or logo may point at. */
 	public const HOSTS = [ 'val.org.uk', 'www.val.org.uk' ];
 
@@ -561,6 +575,36 @@ final class ValJobs {
 		}
 
 		return preg_match( '/[\s"\'<>]/', $url ) ? '' : $url;
+	}
+
+	/**
+	 * A link to VAL with the campaign tags added, keeping any query it
+	 * already has and any #fragment. Only VAL's own https links are tagged:
+	 * anything else comes back as it was. A link that already says where it
+	 * came from is left alone. Pure.
+	 */
+	public static function tracked( string $url, string $placement = '' ): string {
+		if ( '' === self::safe_url( $url ) || str_contains( $url, 'utm_source=' ) ) {
+			return $url;
+		}
+
+		$fragment = '';
+		$hash     = strpos( $url, '#' );
+
+		if ( false !== $hash ) {
+			$fragment = substr( $url, $hash );
+			$url      = substr( $url, 0, $hash );
+		}
+
+		$tags = self::UTM;
+		$key  = strtolower( (string) preg_replace( '/[^a-z0-9-]+/i', '-', $placement ) );
+		$key  = trim( $key, '-' );
+
+		if ( '' !== $key ) {
+			$tags['utm_content'] = $key;
+		}
+
+		return $url . ( str_contains( $url, '?' ) ? '&' : '?' ) . http_build_query( $tags, '', '&', PHP_QUERY_RFC3986 ) . $fragment;
 	}
 
 	/**

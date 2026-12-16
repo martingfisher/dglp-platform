@@ -211,3 +211,11 @@ Harness::assert_same( '', ValJobs::logo_name( '' ), 'nor nothing' );
 
 Harness::assert_same( 'https://val.org.uk/wp-content/uploads/2026/08/Age-UK-Logo-RGB-768x408-1.jpg', ValJobs::full_size( 'https://val.org.uk/wp-content/uploads/2026/08/Age-UK-Logo-RGB-768x408-1-150x150.jpg' ), 'the original behind a thumbnail, keeping sizes that are part of its own name' );
 Harness::assert_same( 'https://val.org.uk/logo.png', ValJobs::full_size( 'https://val.org.uk/logo.png' ), 'an address that is not a thumbnail is left alone' );
+
+// Campaign tags on links to VAL (Lynette Green's request, 10 Dec 2026; agreed reply 15 Dec).
+Harness::assert_same( 'https://val.org.uk/jobs/?utm_source=doinggoodleeds&utm_medium=referral&utm_campaign=dgl-jobs&utm_content=browse-top', ValJobs::tracked( 'https://val.org.uk/jobs/', 'browse-top' ), 'a VAL link gets the campaign tags and its placement' );
+Harness::assert_same( 'https://val.org.uk/account/?tab=job_dashboard&utm_source=doinggoodleeds&utm_medium=referral&utm_campaign=dgl-jobs&utm_content=advertise-bottom', ValJobs::tracked( ValJobs::ADVERTISE_URL, 'advertise-bottom' ), 'a link with a query keeps it and adds the tags after it' );
+Harness::assert_same( 'https://val.org.uk/job/x/?utm_source=doinggoodleeds&utm_medium=referral&utm_campaign=dgl-jobs#apply', ValJobs::tracked( 'https://val.org.uk/job/x/#apply' ), 'no placement means no utm_content, and a #fragment stays at the end' );
+Harness::assert_same( 'https://example.com/jobs/', ValJobs::tracked( 'https://example.com/jobs/', 'listing' ), 'a link to anywhere but VAL is left alone' );
+Harness::assert_same( 'https://val.org.uk/jobs/?utm_source=other', ValJobs::tracked( 'https://val.org.uk/jobs/?utm_source=other', 'listing' ), 'a link already tagged is not tagged twice' );
+Harness::assert_same( 'https://val.org.uk/jobs/?utm_source=doinggoodleeds&utm_medium=referral&utm_campaign=dgl-jobs&utm_content=a-b', ValJobs::tracked( 'https://val.org.uk/jobs/', ' A b!' ), 'the placement is made safe for a URL' );
