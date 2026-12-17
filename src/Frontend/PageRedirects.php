@@ -30,6 +30,16 @@ defined( 'ABSPATH' ) || exit;
  * records nothing on its own; add the row by hand:
  *
  *   wp post meta add <page id> _wp_old_slug <old-slug>
+ *
+ * It also folds a single page's numbered copies back into the page.
+ * WordPress answers `/page/2/`, `/about/page/9/` and so on with the page
+ * itself, unchanged, because the `paged` query var means nothing to a page.
+ * The old site's blog list lived at `/page/<n>/` (over 800 of them), and
+ * search engines still crawl those addresses: each one served the home page
+ * with the home page's canonical, which Bing reports as a large number of
+ * pages pointing to the same canonical URL. Each is sent on, permanently, to
+ * the page it copies. Lists (news, events, training) are archives, not
+ * single pages, and keep their own numbered pages.
  */
 final class PageRedirects {
 
@@ -45,6 +55,17 @@ final class PageRedirects {
 	 * Send a 404 on a page's old slug to the page.
 	 */
 	public static function redirect(): void {
+		if ( is_singular() && ! is_attachment() ) {
+			$id     = get_queried_object_id();
+			$pages  = 1 + substr_count( (string) get_post_field( 'post_content', $id ), '<!--nextpage-->' );
+			$target = self::paged_target( (string) get_permalink( $id ), (int) get_query_var( 'paged' ), (int) get_query_var( 'page' ), $pages );
+
+			if ( '' !== $target ) {
+				wp_safe_redirect( $target, 301, 'DGLP' );
+				exit;
+			}
+		}
+
 		if ( ! is_404() ) {
 			return;
 		}
@@ -56,6 +77,32 @@ final class PageRedirects {
 			wp_safe_redirect( $target, 301, 'DGLP' );
 			exit;
 		}
+	}
+
+	/**
+	 * Where a numbered copy of a single page belongs: the page itself, or ''
+	 * when the request is the page's own address or one of its real parts.
+	 *
+	 * The number arrives as `paged` on most pages, but WordPress moves it to
+	 * `page` on the static front page. `page` is also how a post split with
+	 * <!--nextpage--> numbers its parts, so a number within those parts is
+	 * left alone. Pure.
+	 *
+	 * @param string $permalink The page's address.
+	 * @param int    $paged     The request's `paged` query var (0 when absent).
+	 * @param int    $page      The request's `page` query var (0 when absent).
+	 * @param int    $parts     How many parts the post is split into (1 when not split).
+	 */
+	public static function paged_target( string $permalink, int $paged, int $page = 0, int $parts = 1 ): string {
+		if ( '' === $permalink ) {
+			return '';
+		}
+
+		if ( $paged > 1 || $page > max( 1, $parts ) ) {
+			return $permalink;
+		}
+
+		return '';
 	}
 
 	/**

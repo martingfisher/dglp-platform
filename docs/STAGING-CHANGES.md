@@ -2337,3 +2337,23 @@ for it on a staging copy first, to sign off before it goes live.
   created 15 December). Production unchanged until VAL signs off and Martin
   says go.
 - **0.64.1:** the two buttons lost Blocksy's link underline (its content-link rule outranks the plugin's button rule).
+
+## 17 December: numbered copies of a page go back to the page (0.64.2)
+
+Bing Webmaster Tools reported "a large number of pages pointing to the same
+canonical URL" for the site. Cloudflare's logs for bingbot (16 to 17 December,
+1,065 requests) showed why: it is still crawling the old site's blog list at
+`/page/<n>/` (pages 2 to about 830). WordPress answered every one of those with
+the home page itself, status 200, so hundreds of addresses served the same page
+and named the home page as their canonical.
+
+- Any single page or post asked for with a page number it does not have
+  (`/page/733/`, `/about/page/3/`, `/?paged=4`) is now sent, with a 301, to the
+  page itself. On the static front page WordPress moves the number to the
+  `page` query var, so both `paged` and `page` are checked.
+- A post split with `<!--nextpage-->` keeps its real parts (`/guide/2/`); only
+  numbers past its last part are sent back.
+- Lists (news, events, training, jobs) are archives and keep their own
+  numbered pages.
+- `PageRedirects::paged_target()`, tests in `tests/test-page-redirects.php`.
+  Checked over HTTP on a local WordPress with a static front page.
