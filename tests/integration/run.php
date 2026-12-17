@@ -6593,6 +6593,89 @@ $ok( ! str_contains( $il_out, 'aria-label="Terms"' ) && str_contains( $il_out, '
 $ok( str_contains( $il_out, 'aria-label="Contact &amp; help"' ), 'markup in the item is stripped from the name' );
 $ok( $il_html === apply_filters( 'render_block_' . \DGL\Frontend\IconListLabels::BLOCK, $il_html, [ 'attrs' => [] ] ), 'a block with no items is left as it is' );
 
+/* ------------------------------------------- member area box on Edit User */
+
+$group( 'Member area box on wp-admin Edit User' );
+
+/*
+ * Through WordPress's own edit_user(), the function wp-admin/user-edit.php
+ * calls on save, so this is the real order of hooks: the Role dropdown is
+ * applied first, then the box.
+ */
+require_once ABSPATH . 'wp-admin/includes/user.php';
+\DGL\Admin\MemberAccess::init(); // Admin::init() only runs in wp-admin.
+
+$ma_prev_user = get_current_user_id();
+wp_set_current_user( 1 );
+
+$ma_id = wp_insert_user( [ 'user_login' => 'dgl_ma_editor', 'user_pass' => wp_generate_password(), 'user_email' => 'dgl_ma_editor@example.test', 'role' => 'editor' ] );
+( new WP_User( $ma_id ) )->add_role( Roles::MEMBER );
+
+$ma_roles = static fn(): array => array_values( ( new WP_User( $ma_id ) )->roles );
+$ma_save  = static function ( array $post ) use ( $ma_id ) {
+	$_POST = array_merge(
+		[
+			'_wpnonce'     => wp_create_nonce( 'update-user_' . $ma_id ),
+			'email'        => 'dgl_ma_editor@example.test',
+			'nickname'     => 'dgl_ma_editor',
+			'display_name' => 'dgl_ma_editor',
+		],
+		$post
+	);
+	$result = edit_user( $ma_id );
+	$_POST  = [];
+	clean_user_cache( $ma_id );
+	return $result;
+};
+
+ob_start();
+\DGL\Admin\MemberAccess::render_edit( new WP_User( $ma_id ) );
+$ma_html = (string) ob_get_clean();
+$ok( str_contains( $ma_html, 'name="dgl_member_access"' ) && str_contains( $ma_html, "checked='checked'" ), 'the box is on the screen, ticked for an editor who is also a member' );
+
+// The trap itself: a save from a form without the box, role unchanged.
+$ma_save( [ 'role' => 'editor' ] );
+$ok( [ 'editor' ] === $ma_roles(), 'without the box, saving Edit User drops the member role even with the Role left alone (WordPress behaviour)' );
+
+( new WP_User( $ma_id ) )->add_role( Roles::MEMBER );
+clean_user_cache( $ma_id );
+$ma_save( [ 'role' => 'editor', 'dgl_member_access_shown' => '1', 'dgl_member_access' => '1' ] );
+$ma_r = $ma_roles();
+$ok( in_array( 'editor', $ma_r, true ) && in_array( Roles::MEMBER, $ma_r, true ), 'with the box ticked, saving keeps both roles' );
+
+$ma_save( [ 'role' => 'administrator', 'dgl_member_access_shown' => '1', 'dgl_member_access' => '1' ] );
+$ma_r = $ma_roles();
+$ok( in_array( 'administrator', $ma_r, true ) && in_array( Roles::MEMBER, $ma_r, true ) && ! in_array( 'editor', $ma_r, true ), 'changing the Role to Administrator keeps the member role and replaces Editor' );
+
+$ma_save( [ 'role' => 'editor', 'dgl_member_access_shown' => '1', 'dgl_member_access' => '1' ] );
+Access::forget( $ma_id );
+$ok( Access::user_context( $ma_id )->is_member(), 'and the access policy still sees a member' );
+
+$ma_save( [ 'role' => 'editor', 'dgl_member_access_shown' => '1' ] );
+$ok( [ 'editor' ] === $ma_roles(), 'unticking the box removes the member role and keeps Editor' );
+
+$ma_save( [ 'role' => Roles::MEMBER, 'dgl_member_access_shown' => '1' ] );
+$ok( [ Roles::MEMBER ] === $ma_roles(), 'Role "DGLP member" with the box unticked keeps the member role, never no role' );
+
+$ma_save( [ 'role' => 'editor', 'dgl_member_access_shown' => '1', 'dgl_member_access' => '1', '_wpnonce' => 'forged' ] );
+$ok( ! in_array( Roles::MEMBER, $ma_roles(), true ), 'a save without a valid nonce does not add the member role' );
+
+wp_set_current_user( $ma_id );
+$ma_save( [ 'dgl_member_access_shown' => '1', 'dgl_member_access' => '1' ] );
+$ok( ! in_array( Roles::MEMBER, $ma_roles(), true ), 'nor does somebody without promote_users' );
+
+wp_set_current_user( 1 );
+wp_delete_user( $ma_id );
+
+// Add New User: wp_insert_user() fires user_register after setting the role.
+$_POST  = [ '_wpnonce_create-user' => wp_create_nonce( 'create-user' ), 'dgl_member_access_shown' => '1', 'dgl_member_access' => '1' ];
+$ma_new = wp_insert_user( [ 'user_login' => 'dgl_ma_new', 'user_pass' => wp_generate_password(), 'user_email' => 'dgl_ma_new@example.test', 'role' => 'editor' ] );
+$_POST  = [];
+$ma_r   = array_values( ( new WP_User( $ma_new ) )->roles );
+$ok( in_array( 'editor', $ma_r, true ) && in_array( Roles::MEMBER, $ma_r, true ), 'Add New User with the box ticked gives both roles' );
+wp_delete_user( $ma_new );
+wp_set_current_user( $ma_prev_user );
+
 /* ----------------------------------------------------------------- report */
 
 echo "\n" . str_repeat( '-', 60 ) . "\n";

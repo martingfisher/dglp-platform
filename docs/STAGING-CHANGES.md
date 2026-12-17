@@ -2357,3 +2357,32 @@ and named the home page as their canonical.
   numbered pages.
 - `PageRedirects::paged_target()`, tests in `tests/test-page-redirects.php`.
   Checked over HTTP on a local WordPress with a static front page.
+
+## 17 December: a "Member area" box on Edit User, so staff keep the member role (0.65.0)
+
+wp-admin's Role dropdown on Edit User replaces every role a person holds. Saving
+that screen calls `WP_User::set_role()` with the dropdown's value, so an Editor
+or Administrator who was also a DGL member lost `dgl_member` on any save, even
+with the dropdown left alone, and with it the member dashboard
+(`Policy`/`UserContext::is_member()` needs the role; only administrators are
+exempt). This mattered once VAL's administrators were told they could change
+roles themselves.
+
+- New `Admin\MemberAccess`: a "Member area" tick box on Edit User and Add New
+  User, shown to anyone with `promote_users`, ticked when the person holds
+  `dgl_member`. It is applied on `profile_update` / `user_register`, after
+  WordPress has set the dropdown's role, so the two roles sit side by side.
+  Left as found, the box changes nothing; unticked, it removes the member role,
+  unless that is the person's only role.
+- Checks the screen's own nonce and `promote_user` again rather than trust the
+  order of hooks; a form without the box never removes the role.
+- Not covered: the Users list bulk action "Change role to…" still replaces all
+  roles. Use Edit User for someone who needs both.
+- Rejected: treating editors as members in `Policy` (an editor has no
+  organisation, and it would tie a WordPress role to member-area rights), and a
+  blanket `set_user_role` hook (it would stop a role change being used to take
+  someone out of the member area).
+- Tests: `tests/test-member-access.php` (the decision) and 10 integration checks
+  through WordPress's own `edit_user()` and `wp_insert_user()`. Also checked in
+  a browser on a local WordPress: editor + member, Role changed to
+  Administrator, saved, both roles kept.

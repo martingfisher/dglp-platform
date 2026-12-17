@@ -47,6 +47,7 @@ final class Admin {
 		Organisations::init();
 		Health::init();
 		Widget::init();
+		MemberAccess::init();
 
 		add_action( 'admin_notices', [ MetaBoxes::class, 'notices' ] );
 		add_action( 'admin_head', [ self::class, 'styles' ] );
