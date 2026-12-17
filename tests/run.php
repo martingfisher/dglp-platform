@@ -51,5 +51,6 @@ require __DIR__ . '/test-listing.php';
 require __DIR__ . '/test-content-command.php';
 require __DIR__ . '/test-padlet.php';
 require __DIR__ . '/test-crawl.php';
+require __DIR__ . '/test-member-access.php';
 
 Harness::finish();
