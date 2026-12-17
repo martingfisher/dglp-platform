@@ -311,6 +311,24 @@ final class Content {
 					],
 				],
 				[
+					'id'      => 'staff-roles',
+					'heading' => __( 'Staff accounts: roles and the member dashboard', 'dgl-platform' ),
+					'blocks'  => [
+						[ 'p', __( 'Administrators manage people in wp-admin under Users. Open a person and press Edit to see their Edit User screen. Two settings on it work together:', 'dgl-platform' ) ],
+						[ 'ul', [
+							__( 'Role sets what they can do in WordPress, for example Editor or Administrator.', 'dgl-platform' ),
+							__( 'Member area, under "DGL member area" further down, sets whether they can use the member dashboard to post news, events and jobs. It is ticked when they have the DGLP member role.', 'dgl-platform' ),
+						] ],
+						[ 'ol', [
+							__( 'Choose the Role.', 'dgl-platform' ),
+							__( 'Scroll down to "DGL member area" and leave "Can use the member dashboard" ticked if they should keep it.', 'dgl-platform' ),
+							__( 'Press Update User at the bottom of the page. Both are saved together.', 'dgl-platform' ),
+						] ],
+						[ 'p', __( 'Changing the Role no longer removes member dashboard access. To take it away, untick the box and press Update User; their Role stays as it is. Administrators do not need the box to post: they can already use the member dashboard.', 'dgl-platform' ) ],
+						[ 'p', __( 'One exception: "Change role to..." on the main Users list replaces every role and removes member access. For anyone who needs both, change their role on their own Edit User screen.', 'dgl-platform' ) ],
+					],
+				],
+				[
 					'id'      => 'directory',
 					'heading' => __( 'The directory', 'dgl-platform' ),
 					'blocks'  => [
@@ -369,6 +387,7 @@ final class Content {
 				[ 'q' => __( 'Can two organisations share one person?', 'dgl-platform' ), 'a' => __( 'No. An account belongs to one organisation. Somebody who works for two needs two accounts with two email addresses.', 'dgl-platform' ) ],
 				[ 'q' => __( 'How do I feature something on the home page?', 'dgl-platform' ), 'a' => __( '"Feature it" puts it first on its own public list (events or news) with a stamp, for 7 or 14 days. The home page is the theme\'s; the platform does not place things on it.', 'dgl-platform' ) ],
 				[ 'q' => __( 'Somebody has left an organisation.', 'dgl-platform' ), 'a' => __( 'Their owner removes them from the Members tab. If the owner has left, a site administrator changes the account in wp-admin under Users. What they posted stays with the organisation.', 'dgl-platform' ) ],
+				[ 'q' => __( 'I changed someone\'s role and they lost the member dashboard.', 'dgl-platform' ), 'a' => __( 'Open them in wp-admin under Users, tick "Can use the member dashboard" under "DGL member area" and press Update User. Use the Edit User screen, not "Change role to..." on the Users list, which removes member access.', 'dgl-platform' ) ],
 				[ 'q' => __( 'The counts on the dashboard look wrong.', 'dgl-platform' ), 'a' => __( 'Open System health. If the listings index is out of step it says so and names the command to run.', 'dgl-platform' ) ],
 			],
 		];

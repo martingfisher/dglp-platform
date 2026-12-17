@@ -2386,3 +2386,17 @@ roles themselves.
   through WordPress's own `edit_user()` and `wp_insert_user()`. Also checked in
   a browser on a local WordPress: editor + member, Role changed to
   Administrator, saved, both roles kept.
+
+## 17 December: review team guide explains the Member area box (0.65.1)
+
+Martin asked for the dashboard help to cover 0.65.0's Member area box, so
+administrators know how to give someone an Editor or Administrator role and keep
+their member dashboard.
+
+- New section "Staff accounts: roles and the member dashboard" in the review
+  team guide (`/dashboard/help/team/` and its PDF), between the Organisations
+  screen and the directory: what Role and Member area each do, the three steps,
+  how to remove access, and the "Change role to..." exception.
+- New question: "I changed someone's role and they lost the member dashboard."
+- Help text only; no behaviour changes. Checked on a local WordPress: the
+  section renders on the team help page and is in the PDF (integration test).
