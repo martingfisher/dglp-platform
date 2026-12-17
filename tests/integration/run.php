@@ -3881,6 +3881,11 @@ foreach ( [ \DGL\Help\Content::MEMBER, \DGL\Help\Content::TEAM ] as $hg_which ) 
 $ok( str_contains( \DGL\Help\Content::guide( \DGL\Help\Content::MEMBER )['sections'][5]['blocks'][1][1], 'at most 6 months ahead' ), 'the member guide quotes the real six-month limit' );
 $ok( str_contains( \DGL\Help\Content::guide( \DGL\Help\Content::TEAM )['sections'][2]['blocks'][0][1], '7 or 14 days' ), 'the team guide quotes the real featuring choices' );
 $ok( str_ends_with( \DGL\Dashboard\Router::url( 'help', 'team', 'pdf' ), '/dashboard/help/team/pdf/' ), 'the team PDF has its own address' );
+$hg_team = \DGL\Help\Content::guide( \DGL\Help\Content::TEAM );
+$hg_ids  = array_column( $hg_team['sections'], 'id' );
+$ok( in_array( 'staff-roles', $hg_ids, true ), 'the team guide explains roles and the Member area box' );
+$hg_pdf = \DGL\Help\Pdf::render( $hg_team );
+$ok( str_starts_with( $hg_pdf, '%PDF' ) && str_contains( $hg_pdf, 'DGL member area' ), 'and the team PDF carries it' );
 $hg_member_nav = array_column( \DGL\Dashboard\Navigation::items( Access::user_context( $alice ) ), 'label' );
 $hg_mod_nav    = array_column( \DGL\Dashboard\Navigation::items( Access::user_context( $mod ) ), 'label' );
 $ok( in_array( 'Help', $hg_member_nav, true ) && ! in_array( 'Team guide', $hg_member_nav, true ), 'a member sees Help and not the team guide' );
